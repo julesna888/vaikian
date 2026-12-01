@@ -1,1 +1,135 @@
-@main struct ClaudePaceApp { static func main() {} }
+import SwiftUI
+import TokenCore
+
+struct Snapshot {
+    var pace: Double?
+    var hours: [Double] = []
+    var top: [Request] = []
+    var tips: [String] = []
+}
+
+actor Reader {
+    private let store = LogStore(root: URL(fileURLWithPath: NSHomeDirectory() + "/.claude/projects"))
+
+    func snapshot(now: Date) -> Snapshot {
+        let loaded = store.load(since: now.addingTimeInterval(-15 * 86_400))
+        let calls = loaded.calls.map(\.call)
+        let midnight = Calendar.current.startOfDay(for: now)
+        let today = requests(calls: loaded.calls.filter { $0.call.time >= midnight }, prompts: loaded.prompts)
+        return Snapshot(pace: TokenCore.pace(calls, now: now), hours: hourly(calls, now: now, hours: 5),
+                        top: Array(today.prefix(5)), tips: TokenCore.tips(today))
+    }
+}
+
+@MainActor final class Model: ObservableObject {
+    @Published var data = Snapshot()
+    @Published var limits: Limits?
+    @Published var sessionEnd: Date?
+    @Published var weekEnd: Date?
+    private let reader = Reader()
+    private var sessionReadings: [(Date, Int)] = []
+    private var weekReadings: [(Date, Int)] = []
+
+    func start() {
+        every(60) { await $0.readChats() }
+        every(300) { await $0.readLimits() }
+    }
+
+    private func every(_ seconds: Double, _ work: @escaping @MainActor (Model) async -> Void) {
+        Task {
+            while true {
+                await work(self)
+                try? await Task.sleep(for: .seconds(seconds))
+            }
+        }
+    }
+
+    func readChats() async { data = await reader.snapshot(now: Date()) }
+
+    func readLimits() async {
+        let new = await fetchUsage()
+        limits = new
+        sessionEnd = track(new?.session, in: &sessionReadings)
+        weekEnd = track(new?.week, in: &weekReadings)
+    }
+
+    /// Tiene l'ultima ora di letture e stima la fine.
+    private func track(_ limit: Limit?, in readings: inout [(Date, Int)]) -> Date? {
+        guard let limit else { return nil }
+        let now = Date()
+        readings = readings.filter { now.timeIntervalSince($0.0) <= 3600 } + [(now, limit.percent)]
+        return eta(readings, resetDate: limit.resetDate)
+    }
+}
+
+enum Speed {
+    case calm, steady, fast, unknown
+    init(_ pace: Double?) {
+        guard let pace else { self = .unknown; return }
+        self = pace <= 1 ? .calm : pace <= 2 ? .steady : .fast
+    }
+    var title: String {
+        switch self { case .calm: "CALMO"; case .steady: "SOSTENUTO"; case .fast: "VELOCE"; case .unknown: "NESSUN DATO" }
+    }
+    var dot: String {
+        switch self { case .calm: "🟢"; case .steady: "🟡"; case .fast: "🔴"; case .unknown: "⚪️" }
+    }
+    var color: Color {
+        switch self { case .calm: .green; case .steady: .orange; case .fast: .red; case .unknown: .gray }
+    }
+}
+
+func times(_ pace: Double?) -> String {
+    pace.map { $0.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "it_IT"))) + "×" } ?? "—"
+}
+
+@MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
+    let model = Model()
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--snapshot"), args.count > i + 1 {
+            Task { await snapshot(model, to: args[i + 1]); NSApp.terminate(nil) }
+        } else {
+            model.start()
+        }
+    }
+}
+
+/// Salva il pannello come immagine, chiaro e scuro, per il controllo visivo.
+@MainActor func snapshot(_ model: Model, to folder: String) async {
+    await model.readChats()
+    await model.readLimits()
+    for (name, appearance) in [("chiaro", NSAppearance.Name.aqua), ("scuro", .darkAqua)] {
+        let view = NSHostingView(rootView: PanelView(model: model).background(Color(nsColor: .windowBackgroundColor)))
+        view.appearance = NSAppearance(named: appearance)
+        view.frame = NSRect(origin: .zero, size: view.fittingSize)
+        let window = NSWindow(contentRect: view.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.appearance = view.appearance
+        window.contentView = view
+        try? await Task.sleep(for: .seconds(1))
+        guard let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
+        view.cacheDisplay(in: view.bounds, to: image)
+        try? image.representation(using: .png, properties: [:])?
+            .write(to: URL(fileURLWithPath: "\(folder)/pannello-\(name).png"))
+    }
+}
+
+struct BarLabel: View {
+    @ObservedObject var model: Model
+    var body: some View { Text("\(Speed(model.data.pace).dot) \(times(model.data.pace))") }
+}
+
+@main struct ClaudePaceApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+
+    var body: some Scene {
+        MenuBarExtra {
+            PanelView(model: delegate.model)
+        } label: {
+            BarLabel(model: delegate.model)
+        }
+        .menuBarExtraStyle(.window)
+    }
+}
