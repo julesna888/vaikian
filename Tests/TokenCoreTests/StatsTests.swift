@@ -35,6 +35,15 @@ final class StatsTests: XCTestCase {
         XCTAssertEqual(result.map(\.weight), [50, 10, 5])
     }
 
+    func testCleanPrompt() {
+        XCTAssertEqual(cleanPrompt(#"@"/Users/x/Downloads/WhatsApp Chat.zip" controlla questo"#), "controlla questo")
+        XCTAssertEqual(cleanPrompt(#"@"/a/b.png""#), "(file allegato)")
+        XCTAssertEqual(cleanPrompt("[Image #1] guarda"), "guarda")
+        XCTAssertEqual(cleanPrompt("a\n\n  b\tc"), "a b c")
+        XCTAssertEqual(cleanPrompt("uno due tre quattro cinque sei sette", limit: 20), "uno due tre quattro…")
+        XCTAssertEqual(cleanPrompt("supercalifragilistichespiralidoso", limit: 10), "supercalif…")
+    }
+
     func testTips() {
         let small = request(10, [call(1, 10), call(1, 0), call(1, 0)])
         let even = Array(repeating: small, count: 6)

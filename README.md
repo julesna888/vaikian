@@ -1,10 +1,10 @@
-# ClaudePace
+# VAIKIAK
 
 Widget nella barra del Mac: ritmo di consumo, limiti Pro, richieste più costose, consigli.
 
 ## Avvio
 
-    ./build.sh && open ClaudePace.app
+    ./build.sh && open Vaikiak.app
 
 ## Limiti: accesso separato
 
@@ -18,4 +18,4 @@ Il widget usa solo questo accesso; il terminale normale non cambia.
 
 ## Cosa legge
 Le chat in `~/.claude/projects` (sola lettura). Il peso dei token è una stima.
-Salva immagini del pannello: `ClaudePace.app/Contents/MacOS/ClaudePace --snapshot CARTELLA`
+Salva immagini del pannello: `Vaikiak.app/Contents/MacOS/Vaikiak --snapshot CARTELLA`

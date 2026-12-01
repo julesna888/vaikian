@@ -2,6 +2,7 @@ import SwiftUI
 import TokenCore
 
 struct Snapshot {
+    var total: Double = 0
     var pace: Double?
     var hours: [Double] = []
     var top: [Request] = []
@@ -16,16 +17,17 @@ actor Reader {
         let calls = loaded.calls.map(\.call)
         let midnight = Calendar.current.startOfDay(for: now)
         let today = requests(calls: loaded.calls.filter { $0.call.time >= midnight }, prompts: loaded.prompts)
-        return Snapshot(pace: TokenCore.pace(calls, now: now), hours: hourly(calls, now: now, hours: 5),
-                        top: Array(today.prefix(5)), tips: TokenCore.tips(today))
+        return Snapshot(total: today.reduce(0) { $0 + $1.weight }, pace: TokenCore.pace(calls, now: now),
+                        hours: hourly(calls, now: now, hours: 5), top: Array(today.prefix(5)), tips: TokenCore.tips(today))
     }
 }
 
 @MainActor final class Model: ObservableObject {
     @Published var data = Snapshot()
     @Published var limits: Limits?
-    @Published var sessionEnd: Date?
-    @Published var weekEnd: Date?
+    @Published var sessionForecast: Forecast = .measuring
+    @Published var weekForecast: Forecast = .measuring
+    @Published var updated: Date?
     private let reader = Reader()
     private var sessionReadings: [(Date, Int)] = []
     private var weekReadings: [(Date, Int)] = []
@@ -44,21 +46,24 @@ actor Reader {
         }
     }
 
-    func readChats() async { data = await reader.snapshot(now: Date()) }
+    func readChats() async {
+        data = await reader.snapshot(now: Date())
+        updated = Date()
+    }
 
     func readLimits() async {
         let new = await fetchUsage()
         limits = new
-        sessionEnd = track(new?.session, in: &sessionReadings)
-        weekEnd = track(new?.week, in: &weekReadings)
+        sessionForecast = track(new?.session, in: &sessionReadings)
+        weekForecast = track(new?.week, in: &weekReadings)
     }
 
     /// Tiene l'ultima ora di letture e stima la fine.
-    private func track(_ limit: Limit?, in readings: inout [(Date, Int)]) -> Date? {
-        guard let limit else { return nil }
+    private func track(_ limit: Limit?, in readings: inout [(Date, Int)]) -> Forecast {
+        guard let limit else { return .measuring }
         let now = Date()
         readings = readings.filter { now.timeIntervalSince($0.0) <= 3600 } + [(now, limit.percent)]
-        return eta(readings, resetDate: limit.resetDate)
+        return forecast(readings, resetDate: limit.resetDate)
     }
 }
 
@@ -70,6 +75,14 @@ enum Speed {
     }
     var title: String {
         switch self { case .calm: "CALMO"; case .steady: "SOSTENUTO"; case .fast: "VELOCE"; case .unknown: "NESSUN DATO" }
+    }
+    var icon: String {
+        switch self {
+        case .calm: "gauge.with.dots.needle.33percent"
+        case .steady: "gauge.with.dots.needle.50percent"
+        case .fast: "gauge.with.dots.needle.100percent"
+        case .unknown: "gauge.with.dots.needle.0percent"
+        }
     }
     var dot: String {
         switch self { case .calm: "🟢"; case .steady: "🟡"; case .fast: "🔴"; case .unknown: "⚪️" }
@@ -87,7 +100,7 @@ func times(_ pace: Double?) -> String {
     let model = Model()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.setActivationPolicy(.accessory)
+        NSApp.setActivationPolicy(.accessory) // niente icona nel Dock
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "--snapshot"), args.count > i + 1 {
             Task { await snapshot(model, to: args[i + 1]); NSApp.terminate(nil) }
@@ -121,7 +134,7 @@ struct BarLabel: View {
     var body: some View { Text("\(Speed(model.data.pace).dot) \(times(model.data.pace))") }
 }
 
-@main struct ClaudePaceApp: App {
+@main struct VaikiakApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {

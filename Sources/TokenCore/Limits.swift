@@ -44,14 +44,32 @@ private func resetDate(_ text: String, now: Date) -> Date? {
     return nil
 }
 
-/// Quando si arriva al 100% con la pendenza tra prima e ultima lettura.
-public func eta(_ readings: [(Date, Int)], resetDate: Date?) -> Date? {
+public enum Forecast: Equatable {
+    case measuring          // letture troppo poche o troppo vicine
+    case safe               // il limite non si raggiunge prima del reset
+    case endsAt(Date)
+}
+
+public func forecast(_ readings: [(Date, Int)], resetDate: Date?) -> Forecast {
+    guard let run = lastRun(readings), run.last.0.timeIntervalSince(run.first.0) >= 300 else { return .measuring }
+    return eta(readings, resetDate: resetDate).map(Forecast.endsAt) ?? .safe
+}
+
+/// Prima e ultima lettura dopo l'ultimo calo (un calo significa che il limite è ripartito).
+private func lastRun(_ readings: [(Date, Int)]) -> (first: (Date, Int), last: (Date, Int))? {
     var recent: [(Date, Int)] = []
     for reading in readings {
         if let last = recent.last, reading.1 < last.1 { recent = [] }
         recent.append(reading)
     }
     guard let first = recent.first, let last = recent.last else { return nil }
+    return (first, last)
+}
+
+/// Quando si arriva al 100% con la pendenza tra prima e ultima lettura.
+public func eta(_ readings: [(Date, Int)], resetDate: Date?) -> Date? {
+    guard let run = lastRun(readings) else { return nil }
+    let (first, last) = (run.first, run.last)
     let seconds = last.0.timeIntervalSince(first.0)
     guard seconds >= 300, last.1 > first.1 else { return nil }
     let date = last.0.addingTimeInterval(Double(100 - last.1) * seconds / Double(last.1 - first.1))

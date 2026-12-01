@@ -44,6 +44,18 @@ public func requests(calls: [(session: String, call: Call)], prompts: [Prompt]) 
         .sorted { $0.weight > $1.weight }
 }
 
+/// Testo di una richiesta pronto da mostrare: senza allegati, su una riga, tagliato tra parole.
+public func cleanPrompt(_ text: String, limit: Int = 60) -> String {
+    let stripped = text.replacingOccurrences(of: #"@"[^"]*"|@\S+|\[Image[^\]]*\]"#, with: " ", options: .regularExpression)
+    var out = ""
+    for word in stripped.split(whereSeparator: \.isWhitespace) {
+        let next = out.isEmpty ? String(word) : out + " " + word
+        if next.count > limit { return (out.isEmpty ? String(word.prefix(limit)) : out) + "…" }
+        out = next
+    }
+    return out.isEmpty ? "(file allegato)" : out
+}
+
 public func tips(_ today: [Request]) -> [String] {
     let calls = today.flatMap(\.calls)
     let total = calls.reduce(0) { $0 + $1.weight }

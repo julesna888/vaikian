@@ -38,6 +38,16 @@ final class LimitsTests: XCTestCase {
         XCTAssertNil(eta([(at(0), 50), (at(10), 5)], resetDate: nil))
     }
 
+    func testForecast() {
+        func at(_ m: Double) -> Date { now.addingTimeInterval(m * 60) }
+        XCTAssertEqual(forecast([(at(0), 20)], resetDate: nil), .measuring)
+        XCTAssertEqual(forecast([(at(0), 20), (at(4), 25)], resetDate: nil), .measuring)
+        XCTAssertEqual(forecast([(at(0), 20), (at(10), 30)], resetDate: nil), .endsAt(at(80)))
+        XCTAssertEqual(forecast([(at(0), 20), (at(10), 30)], resetDate: at(60)), .safe)
+        XCTAssertEqual(forecast([(at(0), 20), (at(10), 20)], resetDate: nil), .safe)
+        XCTAssertEqual(forecast([(at(0), 50), (at(10), 5)], resetDate: nil), .measuring)
+    }
+
     func testCommandFailureAndTimeout() {
         XCTAssertNil(runCommand("/usr/bin/false", [], environment: [:], timeout: 5))
         XCTAssertNil(runCommand("/non/esiste", [], environment: [:], timeout: 5))
