@@ -1,0 +1,48 @@
+import XCTest
+@testable import TokenCore
+
+final class LimitsTests: XCTestCase {
+    let now = ISO8601DateFormatter().date(from: "2026-12-01T18:00:00Z")!
+
+    func testRealText() {
+        let l = parseUsage("""
+        You are currently using your subscription
+
+        Current session: 20% used · resets Dec 1 at 11:49pm (Europe/Rome)
+        Current week (all models): 3% used · resets Dec 3 at 6pm (Europe/Rome)
+        Current week (Fable): 41% used · resets Dec 3 at 5:59pm (Europe/Rome)
+        """, now: now)
+        XCTAssertEqual(l.session?.percent, 20)
+        XCTAssertEqual(l.week?.percent, 3)
+        XCTAssertEqual(l.session?.resetDate, ISO8601DateFormatter().date(from: "2026-12-01T22:49:00Z"))
+        XCTAssertEqual(l.week?.resetDate, ISO8601DateFormatter().date(from: "2026-12-03T17:00:00Z"))
+    }
+
+    func testNewYearAndMissingRows() {
+        let l = parseUsage("Current week (all models): 3% used · resets Jan 2 at 6pm (Europe/Rome)", now: now)
+        XCTAssertNil(l.session)
+        XCTAssertEqual(l.week?.resetDate, ISO8601DateFormatter().date(from: "2027-01-02T17:00:00Z"))
+        let none = parseUsage("boh", now: now)
+        XCTAssertNil(none.session)
+        XCTAssertNil(none.week)
+    }
+
+    func testEta() {
+        func at(_ m: Double) -> Date { now.addingTimeInterval(m * 60) }
+        let up = [(at(0), 20), (at(10), 30)]
+        XCTAssertEqual(eta(up, resetDate: nil), at(80))
+        XCTAssertNil(eta(up, resetDate: at(60)))
+        XCTAssertNil(eta([(at(0), 20)], resetDate: nil))
+        XCTAssertNil(eta([(at(0), 20), (at(4), 30)], resetDate: nil))
+        XCTAssertNil(eta([(at(0), 20), (at(10), 20)], resetDate: nil))
+        XCTAssertNil(eta([(at(0), 50), (at(10), 5)], resetDate: nil))
+    }
+
+    func testCommandFailureAndTimeout() {
+        XCTAssertNil(runCommand("/usr/bin/false", [], environment: [:], timeout: 5))
+        XCTAssertNil(runCommand("/non/esiste", [], environment: [:], timeout: 5))
+        let start = Date()
+        XCTAssertNil(runCommand("/bin/sleep", ["10"], environment: [:], timeout: 1))
+        XCTAssertLessThan(Date().timeIntervalSince(start), 5)
+    }
+}
