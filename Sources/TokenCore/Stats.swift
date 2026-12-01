@@ -1,0 +1,62 @@
+import Foundation
+
+private let block: TimeInterval = 30 * 60
+
+/// Peso degli ultimi 30 minuti diviso la media dei blocchi attivi dei 14 giorni precedenti.
+public func pace(_ calls: [Call], now: Date) -> Double? {
+    var blocks: [Int: Double] = [:]
+    for call in calls {
+        let index = Int(now.timeIntervalSince(call.time) / block)
+        if index >= 0 && index <= 14 * 48 { blocks[index, default: 0] += call.weight }
+    }
+    let current = blocks.removeValue(forKey: 0) ?? 0
+    let past = blocks.values.filter { $0 > 0 }
+    guard !past.isEmpty else { return nil }
+    return current / (past.reduce(0, +) / Double(past.count))
+}
+
+public func hourly(_ calls: [Call], now: Date, hours: Int) -> [Double] {
+    var result = [Double](repeating: 0, count: hours)
+    for call in calls {
+        let ago = Int(floor(now.timeIntervalSince(call.time) / 3600))
+        if ago >= 0 && ago < hours { result[hours - 1 - ago] += call.weight }
+    }
+    return result
+}
+
+public struct Request {
+    public let text: String
+    public let time: Date
+    public let weight: Double
+    public let calls: [Call]
+}
+
+public func requests(calls: [(session: String, call: Call)], prompts: [Prompt]) -> [Request] {
+    let bySession = Dictionary(grouping: prompts, by: \.session).mapValues { $0.sorted { $0.time < $1.time } }
+    var groups: [String: (prompt: Prompt, calls: [Call])] = [:]
+    for (session, call) in calls {
+        guard let prompt = bySession[session]?.last(where: { $0.time <= call.time }) else { continue }
+        groups["\(session)|\(prompt.time.timeIntervalSince1970)", default: (prompt, [])].calls.append(call)
+    }
+    return groups.values
+        .map { Request(text: $0.prompt.text, time: $0.prompt.time,
+                       weight: $0.calls.reduce(0) { $0 + $1.weight }, calls: $0.calls) }
+        .sorted { $0.weight > $1.weight }
+}
+
+public func tips(_ today: [Request]) -> [String] {
+    let calls = today.flatMap(\.calls)
+    let total = calls.reduce(0) { $0 + $1.weight }
+    let agents = calls.filter(\.isAgent).reduce(0) { $0 + $1.weight }
+    let sum = today.reduce(0) { $0 + $1.weight }
+    var result: [String] = []
+    if calls.contains(where: { $0.cacheRead > 150_000 }) { result.append("Chat molto lunga: aprine una nuova") }
+    if agents > 0.3 * total { result.append("Chiedi di non usare agenti") }
+    if today.contains(where: { r in
+        r.calls.count <= 2 && r.calls.contains { $0.model.contains("opus") || $0.model.contains("fable") }
+    }) { result.append("Per richieste brevi usa un modello più leggero") }
+    if today.count >= 2 && today.contains(where: { $0.weight > 0.2 * sum }) {
+        result.append("Spezza le richieste grandi in passi più piccoli")
+    }
+    return result.isEmpty ? ["Tutto ok"] : result
+}
