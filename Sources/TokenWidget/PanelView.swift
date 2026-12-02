@@ -5,6 +5,7 @@ struct PanelView: View {
     // Un solo significato per colore: stato del ritmo (intestazione) e pericolo; il resto è neutro.
     @ObservedObject var model: Model
 
+    @AppStorage("barChoice") private var barChoice = BarChoice.session.rawValue
     private let neutral = Color.primary.opacity(0.5)
 
     var body: some View {
@@ -133,6 +134,13 @@ struct PanelView: View {
             Text(model.updated.map { "Aggiornato \(clock($0))" } ?? "Sto leggendo…")
                 .font(.caption).foregroundStyle(.secondary)
             Spacer()
+            Menu("Barra") {
+                Picker("Nella barra mostra", selection: $barChoice) {
+                    ForEach(BarChoice.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                .pickerStyle(.inline)
+            }
+            .menuStyle(.button).fixedSize()
             Button("Aggiorna") { Task { await model.readChats(); await model.readLimits() } }
                 .keyboardShortcut("r")
             Button("Esci") { NSApp.terminate(nil) }

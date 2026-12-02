@@ -149,15 +149,38 @@ func gaugeImage(_ level: Double?, color: NSColor) -> NSImage {
     return image
 }
 
+/// Cosa si vede nella barra del Mac; la scelta si ricorda da sola.
+enum BarChoice: String, CaseIterable, Identifiable {
+    case session, week, pace, iconOnly
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .session: "Limite 5 ore"
+        case .week: "Limite settimana"
+        case .pace: "Ritmo (×)"
+        case .iconOnly: "Solo icona"
+        }
+    }
+}
+
 struct BarLabel: View {
     @ObservedObject var model: Model
+    @AppStorage("barChoice") private var choice = BarChoice.session.rawValue
+
     var body: some View {
-        let used = model.limits?.session?.percent
+        let kind = BarChoice(rawValue: choice) ?? .session
         var color = Speed(model.data.pace).color
         if case .endsAt = model.sessionForecast { color = .red }
+        let limit = kind == .week ? model.limits?.week : model.limits?.session
+        let level: Double? = kind == .pace ? model.data.pace.map { $0 / 3 } : limit.map { Double($0.percent) / 100 }
+        let text: String? = switch kind {
+        case .iconOnly: nil
+        case .pace: times(model.data.pace)
+        default: limit.map { "\($0.percent)%" } ?? "—"
+        }
         return HStack(spacing: 4) {
-            Image(nsImage: gaugeImage(used.map { Double($0) / 100 }, color: NSColor(color)))
-            Text(used.map { "\($0)%" } ?? times(model.data.pace)).monospacedDigit()
+            Image(nsImage: gaugeImage(level, color: NSColor(color)))
+            if let text { Text(text).monospacedDigit() }
         }
     }
 }
