@@ -21,15 +21,30 @@ Un widget nella barra dei menu del Mac che ti dice **se stai consumando i token 
 
 macOS 14 o più recente, Swift 5.9+ (Xcode o Command Line Tools) e Claude Code (`claude`) installato.
 
-## Avvio
+## Installazione (3 passi)
 
-    ./build.sh && open Vaikiak.app
+1. Installa [Claude Code](https://claude.com/claude-code) e fai l'accesso: scrivi `claude` nel Terminale e segui le istruzioni.
+2. Scarica questo repo e compila:
 
-## Limiti: accesso separato
+       git clone <URL-DEL-REPO> && cd vaikiak && ./build.sh
 
-Il widget legge i limiti con `claude /usage`, che non consuma token. Usa un accesso suo, così il terminale normale non cambia:
+3. Apri l'app: `open Vaikiak.app`. Appare nella barra del Mac.
+
+Il widget legge **le tue** chat in `~/.claude/projects` e **il tuo** limite, quindi funziona con il tuo account (Pro, Max, Team).
+
+## Se hai due account (opzionale)
+
+Per mostrare i limiti di un account diverso da quello del terminale, fai un accesso separato per il widget:
 
     CLAUDE_CONFIG_DIR="$HOME/.claude-widget" claude auth login --claudeai
+
+Se la cartella `~/.claude-widget` esiste, il widget usa quella; altrimenti usa l'account normale.
+
+## Problemi comuni
+
+- **"Limite non disponibile":** `claude` non è installato o non hai fatto l'accesso. Prova `claude -p "/usage"` nel Terminale.
+- **macOS blocca l'app:** tasto destro su `Vaikiak.app`, poi Apri.
+- **Chat in un'altra cartella:** il widget legge solo `~/.claude/projects`.
 
 ## Privacy
 

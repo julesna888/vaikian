@@ -32,7 +32,7 @@ struct PanelView: View {
     /// La risposta che conta: finisco il limite, e quando?
     private var answer: (text: String, danger: Bool) {
         guard model.limits?.session != nil else {
-            return ("Limite non disponibile: controlla l'accesso del widget (README)", false)
+            return ("Limite non disponibile: serve Claude Code installato e con accesso (vedi README)", false)
         }
         switch model.sessionForecast {
         case .measuring: return ("Sto misurando le 5 ore…", false)
@@ -81,7 +81,7 @@ struct PanelView: View {
         if let limits = model.limits {
             if let l = limits.week { limitRow("Limite settimanale", l, model.weekForecast) }
         } else {
-            Text("Non riesco a leggerli. Rifai l'accesso del widget (vedi README).")
+            Text("Non riesco a leggerli. Installa Claude Code e fai l'accesso (vedi README).")
                 .font(.callout).foregroundStyle(.secondary)
         }
     }

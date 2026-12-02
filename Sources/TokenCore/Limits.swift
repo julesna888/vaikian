@@ -102,18 +102,30 @@ private func claudeFolders() -> [String] {
     let nvm = "\(home)/.nvm/versions/node"
     let versions = ((try? FileManager.default.contentsOfDirectory(atPath: nvm)) ?? [])
         .sorted { $0.compare($1, options: .numeric) == .orderedDescending }
-    return versions.map { "\(nvm)/\($0)/bin" } + ["\(home)/.local/bin", "/usr/local/bin", "/opt/homebrew/bin"]
+    return versions.map { "\(nvm)/\($0)/bin" } + ["\(home)/.local/bin", "\(home)/.claude/local", "\(home)/.npm-global/bin",
+        "\(home)/.bun/bin", "\(home)/.volta/bin", "/usr/local/bin", "/opt/homebrew/bin"]
+}
+
+/// Ultima spiaggia: chiede alla shell dell'utente dove sta `claude`.
+private func claudeFolderFromShell() -> String? {
+    guard let data = runCommand("/bin/zsh", ["-lic", "command -v claude"], environment: ProcessInfo.processInfo.environment, timeout: 10),
+          let path = String(data: data, encoding: .utf8)?.split(separator: "\n").last.map(String.init),
+          FileManager.default.isExecutableFile(atPath: path) else { return nil }
+    return (path as NSString).deletingLastPathComponent
 }
 
 public func fetchUsage() async -> Limits? {
     await Task.detached {
         guard let folder = claudeFolders().first(where: { FileManager.default.isExecutableFile(atPath: "\($0)/claude") })
+                ?? claudeFolderFromShell()
         else { return nil }
         var environment = ProcessInfo.processInfo.environment
         // Chiavi ereditate dal terminale cambierebbero account.
         environment["ANTHROPIC_API_KEY"] = nil
         environment["CLAUDE_CODE_OAUTH_TOKEN"] = nil
-        environment["CLAUDE_CONFIG_DIR"] = "\(NSHomeDirectory())/.claude-widget"
+        // Accesso separato opzionale; senza, usa l'account normale di `claude`.
+        let own = "\(NSHomeDirectory())/.claude-widget"
+        environment["CLAUDE_CONFIG_DIR"] = FileManager.default.fileExists(atPath: own) ? own : nil
         environment["PATH"] = "\(folder):/usr/bin:/bin"
         guard let data = runCommand("\(folder)/claude",
                              ["-p", "/usage", "--output-format", "json", "--no-session-persistence"],
