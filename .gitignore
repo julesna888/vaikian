@@ -2,3 +2,4 @@
 *.app
 .shots/
 .DS_Store
+*.zip
