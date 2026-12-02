@@ -1,5 +1,4 @@
 import SwiftUI
-import Charts
 import TokenCore
 
 struct PanelView: View {
@@ -44,41 +43,34 @@ struct PanelView: View {
     private func header(_ speed: Speed) -> some View {
         let answer = answer
         let tint = answer.danger ? Color.red : speed.color
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Label("Ritmo \(speed.title.lowercased())", systemImage: speed.icon)
-                    .font(.subheadline.weight(.semibold))
-                Spacer()
-                VStack(alignment: .trailing, spacing: 0) {
-                    Text(times(model.data.pace)).font(.system(size: 26, weight: .bold, design: .rounded))
-                    Text("della tua media").font(.caption2).foregroundStyle(.secondary)
+        let used = model.limits?.session?.percent
+        return VStack(alignment: .leading, spacing: 8) {
+            if let used {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("\(used)%").font(.system(size: 36, weight: .bold, design: .rounded)).monospacedDigit()
+                    Text("del limite delle 5 ore usato").font(.subheadline).foregroundStyle(.secondary)
                 }
+                bar(Double(used) / 100, tint, height: 8)
             }
             Label(answer.text, systemImage: answer.danger ? "exclamationmark.triangle.fill" : "clock")
-                .font(.headline)
+                .font(.callout.weight(.semibold))
                 .foregroundStyle(answer.danger ? Color.red : Color.primary)
                 .fixedSize(horizontal: false, vertical: true)
-            sparkline(tint)
+            Label(paceSentence(speed), systemImage: speed.icon)
+                .font(.caption).foregroundStyle(.secondary)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
+        .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
     }
 
-    private func sparkline(_ tint: Color) -> some View {
-        let hours = model.data.hours
-        let peak = max(hours.max() ?? 1, 1)
-        return VStack(alignment: .leading, spacing: 2) {
-            Chart(Array(hours.enumerated()), id: \.offset) { index, weight in
-                BarMark(x: .value("Ora", index), y: .value("Peso", weight), width: .fixed(14))
-                    .foregroundStyle(index == hours.count - 1 ? tint : neutral.opacity(0.7))
-                    .cornerRadius(3)
-            }
-            .chartXAxis(.hidden)
-            .chartYAxis(.hidden)
-            .frame(height: 30)
-            .accessibilityLabel("Consumo delle ultime 5 ore, dal più vecchio, in percentuale del massimo")
-            .accessibilityValue(hours.map { "\(Int($0 / peak * 100))%" }.joined(separator: ", "))
-            Text("ultime 5 ore · l'ultima barra è adesso").font(.caption2).foregroundStyle(.secondary)
+    /// Il ritmo in parole: confronto con il tuo consumo abituale.
+    private func paceSentence(_ speed: Speed) -> String {
+        guard let pace = model.data.pace else { return "Ritmo: ancora nessun dato" }
+        switch speed {
+        case .calm: return "Stai consumando meno del solito (\(times(pace)))"
+        case .steady: return "Stai consumando più del solito (\(times(pace)))"
+        default: return "Stai consumando molto più del solito (\(times(pace)))"
         }
     }
 
