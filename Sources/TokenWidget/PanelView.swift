@@ -7,6 +7,7 @@ struct PanelView: View {
 
     @AppStorage("barChoice") private var barChoice = BarChoice.session.rawValue
     @AppStorage(Lang.key) private var language = ""
+    @AppStorage(Appearance.key) private var appearance = Appearance.system.rawValue
     private let neutral = Color.primary.opacity(0.5)
 
     var body: some View {
@@ -46,6 +47,7 @@ struct PanelView: View {
         }
         .padding(14)
         .frame(width: 340)
+        .onChange(of: appearance) { _, _ in Appearance.apply() }
     }
 
     // MARK: intestazione
@@ -155,16 +157,24 @@ struct PanelView: View {
             Text(model.updated.map { L("updated", clock($0)) } ?? L("reading"))
                 .font(.caption).foregroundStyle(.secondary)
             Spacer()
-            Menu(L("menu.settings")) {
+            Menu {
                 Picker(L("menu.bar"), selection: $barChoice) {
                     ForEach(BarChoice.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                .pickerStyle(.inline)
+                Picker(L("menu.appearance"), selection: $appearance) {
+                    ForEach(Appearance.allCases) { Text($0.title).tag($0.rawValue) }
                 }
                 .pickerStyle(.inline)
                 Picker(L("menu.language"), selection: $language) {
                     ForEach(Lang.all, id: \.code) { Text($0.name).tag($0.code) }
                 }
                 .pickerStyle(.inline)
+            } label: {
+                Image(systemName: "gearshape")
             }
+            .help(L("menu.settings"))
+            .accessibilityLabel(L("menu.settings"))
             .menuStyle(.button).fixedSize()
             Button(L("refresh")) { Task { await model.readChats(); await model.readLimits() } }
                 .keyboardShortcut("r")

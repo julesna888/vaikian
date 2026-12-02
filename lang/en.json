@@ -41,5 +41,9 @@
   "demo.2": "Write tests for the cart",
   "demo.3": "Explain this build error",
   "demo.4": "Summarize the project document",
-  "demo.5": "Rename the variables"
+  "demo.5": "Rename the variables",
+  "menu.appearance": "Appearance",
+  "appearance.system": "System",
+  "appearance.light": "Light",
+  "appearance.dark": "Dark"
 }

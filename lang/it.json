@@ -41,5 +41,9 @@
   "demo.2": "Scrivi i test per il carrello",
   "demo.3": "Spiega questo errore di build",
   "demo.4": "Riassumi il documento di progetto",
-  "demo.5": "Rinomina le variabili"
+  "demo.5": "Rinomina le variabili",
+  "menu.appearance": "Aspetto",
+  "appearance.system": "Sistema",
+  "appearance.light": "Chiaro",
+  "appearance.dark": "Scuro"
 }

@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "Vaikiak",
+    name: "Vaikian",
     platforms: [.macOS(.v14)],
     targets: [
         .target(name: "TokenCore"),

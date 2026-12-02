@@ -115,6 +115,7 @@ func times(_ pace: Double?) -> String {
         if let i = args.firstIndex(of: "--snapshot"), args.count > i + 1 {
             Task { await snapshot(model, to: args[i + 1]); NSApp.terminate(nil) }
         } else {
+            Appearance.apply()
             model.start()
         }
     }
@@ -169,6 +170,21 @@ func gaugeImage(_ level: Double?, color: NSColor) -> NSImage {
     return image
 }
 
+/// Aspetto dell'app: segue il Mac, oppure sempre chiaro o sempre scuro.
+enum Appearance: String, CaseIterable, Identifiable {
+    case system, light, dark
+    var id: String { rawValue }
+    var title: String { L("appearance.\(rawValue)") }
+    static let key = "appearance"
+    static func apply() {
+        switch UserDefaults.standard.string(forKey: key).flatMap(Appearance.init) ?? .system {
+        case .system: NSApp.appearance = nil
+        case .light: NSApp.appearance = NSAppearance(named: .aqua)
+        case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
+        }
+    }
+}
+
 /// Cosa si vede nella barra del Mac; la scelta si ricorda da sola.
 enum BarChoice: String, CaseIterable, Identifiable {
     case session, week, pace, iconOnly
@@ -206,7 +222,7 @@ struct BarLabel: View {
     }
 }
 
-@main struct VaikiakApp: App {
+@main struct VaikianApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
