@@ -4,11 +4,13 @@ public struct Limit {
     public let percent: Int
     public let reset: String
     public let resetDate: Date?
+    public init(percent: Int, reset: String, resetDate: Date?) { self.percent = percent; self.reset = reset; self.resetDate = resetDate }
 }
 
 public struct Limits {
     public let session: Limit?
     public let week: Limit?
+    public init(session: Limit?, week: Limit?) { self.session = session; self.week = week }
 }
 
 public func parseUsage(_ result: String, now: Date) -> Limits {

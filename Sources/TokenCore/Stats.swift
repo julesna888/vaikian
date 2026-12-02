@@ -30,6 +30,9 @@ public struct Request {
     public let weight: Double
     public let calls: [Call]
     public var session: String = ""
+    public init(text: String, time: Date, weight: Double, calls: [Call], session: String = "") {
+        self.text = text; self.time = time; self.weight = weight; self.calls = calls; self.session = session
+    }
 }
 
 public func requests(calls: [(session: String, call: Call)], prompts: [Prompt]) -> [Request] {

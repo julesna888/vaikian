@@ -29,6 +29,21 @@ actor Reader {
     @Published var weekForecast: Forecast = .measuring
     @Published var updated: Date?
     private let reader = Reader()
+
+    /// Dati finti per le immagini pubbliche: niente chat vere.
+    func loadDemo() {
+        let now = Date()
+        let samples: [(String, Double)] = [("Sistema il login della pagina profilo", 420_000), ("Scrivi i test per il carrello", 250_000),
+                                           ("Spiega questo errore di build", 120_000), ("Riassumi il documento di progetto", 90_000),
+                                           ("Rinomina le variabili in italiano", 40_000)]
+        data = Snapshot(total: 920_000, pace: 1.3, hours: [3, 5, 2, 6, 4],
+                        top: samples.map { Request(text: $0.0, time: now, weight: $0.1, calls: []) },
+                        tips: ["Chat lunga «Sistema il login della pagina profilo»: aprine una nuova", "Spezza le richieste grandi in passi più piccoli"])
+        limits = Limits(session: Limit(percent: 42, reset: "", resetDate: now.addingTimeInterval(2 * 3600)),
+                        week: Limit(percent: 18, reset: "", resetDate: now.addingTimeInterval(3 * 86_400)))
+        sessionForecast = .safe
+        updated = now
+    }
     private var sessionReadings: [(Date, Int)] = []
     private var weekReadings: [(Date, Int)] = []
 
@@ -112,8 +127,12 @@ func times(_ pace: Double?) -> String {
 
 /// Salva il pannello come immagine, chiaro e scuro, per il controllo visivo.
 @MainActor func snapshot(_ model: Model, to folder: String) async {
-    await model.readChats()
-    await model.readLimits()
+    if CommandLine.arguments.contains("--demo") {
+        model.loadDemo()
+    } else {
+        await model.readChats()
+        await model.readLimits()
+    }
     for (name, appearance) in [("chiaro", NSAppearance.Name.aqua), ("scuro", .darkAqua)] {
         let view = NSHostingView(rootView: PanelView(model: model).background(Color(nsColor: .windowBackgroundColor)))
         view.appearance = NSAppearance(named: appearance)
