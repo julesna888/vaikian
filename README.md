@@ -2,6 +2,8 @@
 
 # VAIKIAK
 
+🇬🇧 [English version](README.en.md)
+
 Un widget nella barra dei menu del Mac che ti dice **se stai consumando i token di Claude più in fretta del solito**, quando finirai il limite e **quali richieste costano di più**.
 
 <p align="center">
@@ -14,7 +16,8 @@ Un widget nella barra dei menu del Mac che ti dice **se stai consumando i token 
 - **Ritmo:** confronta gli ultimi 30 minuti con la tua media dei 14 giorni precedenti (verde, arancione, rosso).
 - **Limiti:** legge da solo il limite delle 5 ore e della settimana e stima quando finiscono.
 - **Richieste di oggi:** le più costose, in percentuale sul totale.
-- **Barra del Mac:** scegli tu cosa mostrare (limite 5 ore, limite settimana, ritmo o solo icona) dal pulsante "Barra" nel pannello.
+- **Lingua:** al primo avvio scegli italiano o inglese (si cambia da Impostazioni). Le frasi stanno in `lang/*.json`: per aggiungere una lingua copia `lang/en.json`, traducilo e aggiungi la lingua in `Sources/TokenWidget/Lang.swift`.
+- **Barra del Mac:** scegli tu cosa mostrare (limite 5 ore, limite settimana, ritmo o solo icona) da "Impostazioni" nel pannello.
 - **Fai subito:** consigli concreti, con il nome della chat lunga da chiudere.
 
 ## Requisiti

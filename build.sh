@@ -6,7 +6,7 @@ swift build -c release
 app=Vaikiak.app/Contents
 mkdir -p "$app/MacOS"
 cp "$(swift build -c release --show-bin-path)/TokenWidget" "$app/MacOS/Vaikiak"
-mkdir -p "$app/Resources" && cp assets/AppIcon.icns "$app/Resources/"
+mkdir -p "$app/Resources/lang" && cp assets/AppIcon.icns "$app/Resources/" && cp lang/*.json "$app/Resources/lang/"
 cat > "$app/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

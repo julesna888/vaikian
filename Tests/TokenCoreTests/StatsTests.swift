@@ -37,7 +37,7 @@ final class StatsTests: XCTestCase {
 
     func testCleanPrompt() {
         XCTAssertEqual(cleanPrompt(#"@"/Users/x/Downloads/WhatsApp Chat.zip" controlla questo"#), "controlla questo")
-        XCTAssertEqual(cleanPrompt(#"@"/a/b.png""#), "(file allegato)")
+        XCTAssertEqual(cleanPrompt(#"@"/a/b.png""#), "")
         XCTAssertEqual(cleanPrompt("[Image #1] guarda"), "guarda")
         XCTAssertEqual(cleanPrompt("a\n\n  b\tc"), "a b c")
         XCTAssertEqual(cleanPrompt("uno due tre quattro cinque sei sette", limit: 20), "uno due tre quattro…")
@@ -47,13 +47,23 @@ final class StatsTests: XCTestCase {
     func testTips() {
         let small = request(10, [call(1, 10), call(1, 0), call(1, 0)])
         let even = Array(repeating: small, count: 6)
-        XCTAssertEqual(tips(even), ["Tutto ok"])
-        XCTAssertEqual(tips([]), ["Tutto ok"])
+        XCTAssertEqual(tips(even), [Tip("tip.ok")])
+        XCTAssertEqual(tips([]), [Tip("tip.ok")])
         func with(_ c: Call) -> [Request] { even + [request(1, [c, c, c])] }
-        XCTAssertEqual(tips(with(call(1, 0, read: 150_001))), ["Chat lunga «t»: aprine una nuova"])
-        XCTAssertEqual(tips(with(call(1, 100, agent: true))), ["Chiedi di non usare agenti"])
+        XCTAssertEqual(tips(with(call(1, 0, read: 150_001))), [Tip("tip.long", "t")])
+        XCTAssertEqual(tips(with(call(1, 100, agent: true))), [Tip("tip.agents")])
         XCTAssertEqual(tips(even + [request(1, [call(1, 1, model: "claude-opus")])]),
-                       ["Per richieste brevi usa un modello più leggero"])
-        XCTAssertEqual(tips([small, request(90, small.calls)]), ["Spezza le richieste grandi in passi più piccoli"])
+                       [Tip("tip.lighter")])
+        XCTAssertEqual(tips([small, request(90, small.calls)]), [Tip("tip.split")])
+    }
+
+    /// Le due lingue devono avere le stesse frasi.
+    func testLanguageFilesMatch() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        func keys(_ code: String) throws -> Set<String> {
+            let data = try Data(contentsOf: root.appendingPathComponent("lang/\(code).json"))
+            return Set((try JSONSerialization.jsonObject(with: data) as! [String: String]).keys)
+        }
+        XCTAssertEqual(try keys("it"), try keys("en"))
     }
 }

@@ -6,17 +6,38 @@ struct PanelView: View {
     @ObservedObject var model: Model
 
     @AppStorage("barChoice") private var barChoice = BarChoice.session.rawValue
+    @AppStorage(Lang.key) private var language = ""
     private let neutral = Color.primary.opacity(0.5)
 
     var body: some View {
+        if language.isEmpty { chooser } else { panel }
+    }
+
+    /// Primo avvio: si sceglie la lingua prima di tutto il resto.
+    private var chooser: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "globe").font(.largeTitle).foregroundStyle(.secondary)
+            Text(L("choose.title")).font(.headline).multilineTextAlignment(.center)
+            ForEach(Lang.all, id: \.code) { lang in
+                Button { language = lang.code } label: { Text(lang.name).frame(maxWidth: .infinity) }
+                    .controlSize(.large)
+            }
+        }
+        .padding(20)
+        .frame(width: 340)
+    }
+
+    private func tipText(_ tip: Tip) -> String { L(tip.key, tip.arg ?? "") }
+
+    @ViewBuilder private var panel: some View {
         let speed = Speed(model.data.pace)
         VStack(alignment: .leading, spacing: 14) {
             header(speed)
-            section("Settimana") { limits }
-            section("Richieste di oggi") { requestList }
-            section("Fai subito") {
+            section(L("section.week")) { limits }
+            section(L("section.requests")) { requestList }
+            section(L("section.tips")) {
                 ForEach(model.data.tips, id: \.self) { tip in
-                    Label(tip, systemImage: tip == "Tutto ok" ? "checkmark.circle" : "bolt")
+                    Label(tipText(tip), systemImage: tip.key == "tip.ok" ? "checkmark.circle" : "bolt")
                         .font(.callout)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -32,12 +53,12 @@ struct PanelView: View {
     /// La risposta che conta: finisco il limite, e quando?
     private var answer: (text: String, danger: Bool) {
         guard model.limits?.session != nil else {
-            return ("Limite non disponibile: serve Claude Code installato e con accesso (vedi README)", false)
+            return (L("limit.unavailable"), false)
         }
         switch model.sessionForecast {
-        case .measuring: return ("Sto misurando le 5 ore…", false)
-        case .safe: return ("Al ritmo attuale arrivi al reset senza problemi", false)
-        case .endsAt(let date): return ("A questo ritmo le 5 ore finiscono \(when(date))", true)
+        case .measuring: return (L("forecast.measuring"), false)
+        case .safe: return (L("forecast.safe"), false)
+        case .endsAt(let date): return (L("forecast.ends", when(date)), true)
         }
     }
 
@@ -49,7 +70,7 @@ struct PanelView: View {
             if let used {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text("\(used)%").font(.system(size: 36, weight: .bold, design: .rounded)).monospacedDigit()
-                    Text("del limite delle 5 ore usato").font(.subheadline).foregroundStyle(.secondary)
+                    Text(L("used.label")).font(.subheadline).foregroundStyle(.secondary)
                 }
                 bar(Double(used) / 100, tint, height: 8)
             }
@@ -67,11 +88,11 @@ struct PanelView: View {
 
     /// Il ritmo in parole: confronto con il tuo consumo abituale.
     private func paceSentence(_ speed: Speed) -> String {
-        guard let pace = model.data.pace else { return "Ritmo: ancora nessun dato" }
+        guard let pace = model.data.pace else { return L("pace.none") }
         switch speed {
-        case .calm: return "Stai consumando meno del solito (\(times(pace)))"
-        case .steady: return "Stai consumando più del solito (\(times(pace)))"
-        default: return "Stai consumando molto più del solito (\(times(pace)))"
+        case .calm: return L("pace.calm", times(pace))
+        case .steady: return L("pace.steady", times(pace))
+        default: return L("pace.fast", times(pace))
         }
     }
 
@@ -79,17 +100,17 @@ struct PanelView: View {
 
     @ViewBuilder private var limits: some View {
         if let limits = model.limits {
-            if let l = limits.week { limitRow("Limite settimanale", l, model.weekForecast) }
+            if let l = limits.week { limitRow(L("limit.week"), l, model.weekForecast) }
         } else {
-            Text("Non riesco a leggerli. Installa Claude Code e fai l'accesso (vedi README).")
+            Text(L("limits.error"))
                 .font(.callout).foregroundStyle(.secondary)
         }
     }
 
     private func limitRow(_ name: String, _ limit: Limit, _ forecast: Forecast) -> some View {
-        var note = "reset \(limit.resetDate.map(when) ?? limit.reset)"
+        var note = L("limit.reset", limit.resetDate.map(when) ?? limit.reset)
         var danger = false
-        if case .endsAt(let date) = forecast { note += " · ~finisce \(when(date))"; danger = true }
+        if case .endsAt(let date) = forecast { note += L("limit.ends", when(date)); danger = true }
         return VStack(alignment: .leading, spacing: 3) {
             HStack {
                 Text(name)
@@ -107,11 +128,11 @@ struct PanelView: View {
 
     @ViewBuilder private var requestList: some View {
         if model.data.top.isEmpty {
-            Text("Ancora niente oggi").font(.callout).foregroundStyle(.secondary)
+            Text(L("empty.requests")).font(.callout).foregroundStyle(.secondary)
         }
         ForEach(Array(model.data.top.enumerated()), id: \.offset) { _, request in
             let share = request.weight / max(model.data.total, 1)
-            let text = cleanPrompt(request.text)
+            let text = cleanPrompt(request.text).nonEmpty ?? L("attachment")
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
                     Text(text).lineLimit(1)
@@ -122,8 +143,8 @@ struct PanelView: View {
                 bar(share, neutral, height: 4)
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(text), \(Int((share * 100).rounded()))% dei consumi di oggi")
-            .help(cleanPrompt(request.text, limit: 400))
+            .accessibilityLabel(L("a11y.request", text, "\(Int((share * 100).rounded()))"))
+            .help(cleanPrompt(request.text, limit: 400).nonEmpty ?? L("attachment"))
         }
     }
 
@@ -131,19 +152,23 @@ struct PanelView: View {
 
     private var footer: some View {
         HStack {
-            Text(model.updated.map { "Aggiornato \(clock($0))" } ?? "Sto leggendo…")
+            Text(model.updated.map { L("updated", clock($0)) } ?? L("reading"))
                 .font(.caption).foregroundStyle(.secondary)
             Spacer()
-            Menu("Barra") {
-                Picker("Nella barra mostra", selection: $barChoice) {
+            Menu(L("menu.settings")) {
+                Picker(L("menu.bar"), selection: $barChoice) {
                     ForEach(BarChoice.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                .pickerStyle(.inline)
+                Picker(L("menu.language"), selection: $language) {
+                    ForEach(Lang.all, id: \.code) { Text($0.name).tag($0.code) }
                 }
                 .pickerStyle(.inline)
             }
             .menuStyle(.button).fixedSize()
-            Button("Aggiorna") { Task { await model.readChats(); await model.readLimits() } }
+            Button(L("refresh")) { Task { await model.readChats(); await model.readLimits() } }
                 .keyboardShortcut("r")
-            Button("Esci") { NSApp.terminate(nil) }
+            Button(L("quit")) { NSApp.terminate(nil) }
                 .keyboardShortcut("q")
         }
         .controlSize(.small)
@@ -176,8 +201,12 @@ struct PanelView: View {
 
     private func when(_ date: Date) -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "it_IT")
-        formatter.dateFormat = Calendar.current.isDateInToday(date) ? "'alle' HH:mm" : "EEE d MMM 'alle' HH:mm"
+        formatter.locale = Lang.locale
+        formatter.dateFormat = L(Calendar.current.isDateInToday(date) ? "date.today" : "date.other")
         return formatter.string(from: date)
     }
+}
+
+private extension String {
+    var nonEmpty: String? { isEmpty ? nil : self }
 }

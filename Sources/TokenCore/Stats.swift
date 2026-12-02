@@ -48,7 +48,7 @@ public func requests(calls: [(session: String, call: Call)], prompts: [Prompt]) 
         .sorted { $0.weight > $1.weight }
 }
 
-/// Testo di una richiesta pronto da mostrare: senza allegati, su una riga, tagliato tra parole.
+/// Testo di una richiesta pronto da mostrare: senza allegati, su una riga, tagliato tra parole. Vuoto se c'erano solo allegati.
 public func cleanPrompt(_ text: String, limit: Int = 60) -> String {
     let stripped = text.replacingOccurrences(of: #"@"[^"]*"|@\S+|\[Image[^\]]*\]"#, with: " ", options: .regularExpression)
     var out = ""
@@ -57,25 +57,32 @@ public func cleanPrompt(_ text: String, limit: Int = 60) -> String {
         if next.count > limit { return (out.isEmpty ? String(word.prefix(limit)) : out) + "…" }
         out = next
     }
-    return out.isEmpty ? "(file allegato)" : out
+    return out
 }
 
-public func tips(_ today: [Request]) -> [String] {
+/// Un consiglio: `key` è la chiave di traduzione, `arg` un dato da inserire nella frase.
+public struct Tip: Hashable {
+    public let key: String
+    public let arg: String?
+    public init(_ key: String, _ arg: String? = nil) { self.key = key; self.arg = arg }
+}
+
+public func tips(_ today: [Request]) -> [Tip] {
     let calls = today.flatMap(\.calls)
     let total = calls.reduce(0) { $0 + $1.weight }
     let agents = calls.filter(\.isAgent).reduce(0) { $0 + $1.weight }
     let sum = today.reduce(0) { $0 + $1.weight }
-    var result: [String] = []
+    var result: [Tip] = []
     // La chat lunga si riconosce dall'ultima richiesta fatta in quella chat.
     if let long = today.filter({ $0.calls.contains { $0.cacheRead > 150_000 } }).max(by: { $0.time < $1.time }) {
-        result.append("Chat lunga «\(cleanPrompt(long.text, limit: 35))»: aprine una nuova")
+        result.append(Tip("tip.long", cleanPrompt(long.text, limit: 35)))
     }
-    if agents > 0.3 * total { result.append("Chiedi di non usare agenti") }
+    if agents > 0.3 * total { result.append(Tip("tip.agents")) }
     if today.contains(where: { r in
         r.calls.count <= 2 && r.calls.contains { $0.model.contains("opus") || $0.model.contains("fable") }
-    }) { result.append("Per richieste brevi usa un modello più leggero") }
+    }) { result.append(Tip("tip.lighter")) }
     if today.count >= 2 && today.contains(where: { $0.weight > 0.2 * sum }) {
-        result.append("Spezza le richieste grandi in passi più piccoli")
+        result.append(Tip("tip.split"))
     }
-    return result.isEmpty ? ["Tutto ok"] : result
+    return result.isEmpty ? [Tip("tip.ok")] : result
 }

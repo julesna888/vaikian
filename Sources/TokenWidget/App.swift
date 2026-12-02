@@ -6,7 +6,7 @@ struct Snapshot {
     var pace: Double?
     var hours: [Double] = []
     var top: [Request] = []
-    var tips: [String] = []
+    var tips: [Tip] = []
 }
 
 actor Reader {
@@ -33,12 +33,10 @@ actor Reader {
     /// Dati finti per le immagini pubbliche: niente chat vere.
     func loadDemo() {
         let now = Date()
-        let samples: [(String, Double)] = [("Sistema il login della pagina profilo", 420_000), ("Scrivi i test per il carrello", 250_000),
-                                           ("Spiega questo errore di build", 120_000), ("Riassumi il documento di progetto", 90_000),
-                                           ("Rinomina le variabili in italiano", 40_000)]
-        data = Snapshot(total: 920_000, pace: 1.3, hours: [3, 5, 2, 6, 4],
-                        top: samples.map { Request(text: $0.0, time: now, weight: $0.1, calls: []) },
-                        tips: ["Chat lunga «Sistema il login della pagina profilo»: aprine una nuova", "Spezza le richieste grandi in passi più piccoli"])
+        let weights: [Double] = [420_000, 250_000, 120_000, 90_000, 40_000]
+        let top = weights.enumerated().map { Request(text: L("demo.\($0.offset + 1)"), time: now, weight: $0.element, calls: []) }
+        data = Snapshot(total: 920_000, pace: 1.3, hours: [3, 5, 2, 6, 4], top: top,
+                        tips: [Tip("tip.long", top[0].text), Tip("tip.split")])
         limits = Limits(session: Limit(percent: 42, reset: "", resetDate: now.addingTimeInterval(2 * 3600)),
                         week: Limit(percent: 18, reset: "", resetDate: now.addingTimeInterval(3 * 86_400)))
         sessionForecast = .safe
@@ -88,9 +86,6 @@ enum Speed {
         guard let pace else { self = .unknown; return }
         self = pace <= 1 ? .calm : pace <= 2 ? .steady : .fast
     }
-    var title: String {
-        switch self { case .calm: "CALMO"; case .steady: "SOSTENUTO"; case .fast: "VELOCE"; case .unknown: "NESSUN DATO" }
-    }
     var icon: String {
         switch self {
         case .calm: "gauge.with.dots.needle.33percent"
@@ -108,7 +103,7 @@ enum Speed {
 }
 
 func times(_ pace: Double?) -> String {
-    pace.map { $0.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "it_IT"))) + "×" } ?? "—"
+    pace.map { $0.formatted(.number.precision(.fractionLength(1)).locale(Lang.locale)) + "×" } ?? "—"
 }
 
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -127,7 +122,13 @@ func times(_ pace: Double?) -> String {
 
 /// Salva il pannello come immagine, chiaro e scuro, per il controllo visivo.
 @MainActor func snapshot(_ model: Model, to folder: String) async {
-    if CommandLine.arguments.contains("--demo") {
+    let args = CommandLine.arguments
+    var suffix = ""
+    if let i = args.firstIndex(of: "--lang"), args.count > i + 1 {
+        if args[i + 1] == "none" { UserDefaults.standard.removeObject(forKey: Lang.key); suffix = "-scelta" }
+        else { UserDefaults.standard.set(args[i + 1], forKey: Lang.key); suffix = "-" + args[i + 1] }
+    }
+    if args.contains("--demo") {
         model.loadDemo()
     } else {
         await model.readChats()
@@ -144,7 +145,7 @@ func times(_ pace: Double?) -> String {
         guard let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
         view.cacheDisplay(in: view.bounds, to: image)
         try? image.representation(using: .png, properties: [:])?
-            .write(to: URL(fileURLWithPath: "\(folder)/pannello-\(name).png"))
+            .write(to: URL(fileURLWithPath: "\(folder)/pannello-\(name)\(suffix).png"))
     }
 }
 
@@ -174,10 +175,10 @@ enum BarChoice: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .session: "Limite 5 ore"
-        case .week: "Limite settimana"
-        case .pace: "Ritmo (×)"
-        case .iconOnly: "Solo icona"
+        case .session: L("bar.session")
+        case .week: L("bar.week")
+        case .pace: L("bar.pace")
+        case .iconOnly: L("bar.icon")
         }
     }
 }
@@ -185,6 +186,7 @@ enum BarChoice: String, CaseIterable, Identifiable {
 struct BarLabel: View {
     @ObservedObject var model: Model
     @AppStorage("barChoice") private var choice = BarChoice.session.rawValue
+    @AppStorage(Lang.key) private var language = ""
 
     var body: some View {
         let kind = BarChoice(rawValue: choice) ?? .session
@@ -192,7 +194,7 @@ struct BarLabel: View {
         if case .endsAt = model.sessionForecast { color = .red }
         let limit = kind == .week ? model.limits?.week : model.limits?.session
         let level: Double? = kind == .pace ? model.data.pace.map { $0 / 3 } : limit.map { Double($0.percent) / 100 }
-        let text: String? = switch kind {
+        let text: String? = switch language.isEmpty ? .iconOnly : kind {
         case .iconOnly: nil
         case .pace: times(model.data.pace)
         default: limit.map { "\($0.percent)%" } ?? "—"
