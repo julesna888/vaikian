@@ -130,7 +130,7 @@ func times(_ pace: Double?) -> String {
 }
 
 /// Piccolo indicatore a semicerchio disegnato a mano: più pieno = più veloce.
-func gaugeImage(_ pace: Double?, color: NSColor) -> NSImage {
+func gaugeImage(_ level: Double?, color: NSColor) -> NSImage {
     let size = NSSize(width: 20, height: 14)
     let image = NSImage(size: size, flipped: false) { _ in
         let center = NSPoint(x: 10, y: 2)
@@ -141,7 +141,7 @@ func gaugeImage(_ pace: Double?, color: NSColor) -> NSImage {
             c.setStroke(); path.stroke()
         }
         arc(180, 0, NSColor.labelColor.withAlphaComponent(0.25))
-        let level = min(max((pace ?? 0) / 3, 0.04), 1)
+        let level = min(max(level ?? 0, 0.04), 1)
         arc(180, 180 - 180 * CGFloat(level), color)
         return true
     }
@@ -152,10 +152,12 @@ func gaugeImage(_ pace: Double?, color: NSColor) -> NSImage {
 struct BarLabel: View {
     @ObservedObject var model: Model
     var body: some View {
-        let pace = model.data.pace
-        HStack(spacing: 4) {
-            Image(nsImage: gaugeImage(pace, color: NSColor(Speed(pace).color)))
-            Text(times(pace)).monospacedDigit()
+        let used = model.limits?.session?.percent
+        var color = Speed(model.data.pace).color
+        if case .endsAt = model.sessionForecast { color = .red }
+        return HStack(spacing: 4) {
+            Image(nsImage: gaugeImage(used.map { Double($0) / 100 }, color: NSColor(color)))
+            Text(used.map { "\($0)%" } ?? times(model.data.pace)).monospacedDigit()
         }
     }
 }

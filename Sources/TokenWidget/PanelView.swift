@@ -11,7 +11,7 @@ struct PanelView: View {
         let speed = Speed(model.data.pace)
         VStack(alignment: .leading, spacing: 14) {
             header(speed)
-            section("Limiti") { limits }
+            section("Settimana") { limits }
             section("Richieste di oggi") { requestList }
             section("Fai subito") {
                 ForEach(model.data.tips, id: \.self) { tip in
@@ -78,8 +78,7 @@ struct PanelView: View {
 
     @ViewBuilder private var limits: some View {
         if let limits = model.limits {
-            if let l = limits.session { limitRow("5 ore", l, model.sessionForecast) }
-            if let l = limits.week { limitRow("Settimana", l, model.weekForecast) }
+            if let l = limits.week { limitRow("Limite settimanale", l, model.weekForecast) }
         } else {
             Text("Non riesco a leggerli. Rifai l'accesso del widget (vedi README).")
                 .font(.callout).foregroundStyle(.secondary)
