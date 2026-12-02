@@ -26,7 +26,7 @@ macOS 14 o più recente, Swift 5.9+ (Xcode o Command Line Tools) e Claude Code (
 1. Installa [Claude Code](https://claude.com/claude-code) e fai l'accesso: scrivi `claude` nel Terminale e segui le istruzioni.
 2. Scarica questo repo e compila:
 
-       git clone <URL-DEL-REPO> && cd vaikiak && ./build.sh
+       git clone https://github.com/julesna888/vaikiak && cd vaikiak && ./build.sh
 
 3. Apri l'app: `open Vaikiak.app`. Appare nella barra del Mac.
 
