@@ -50,7 +50,7 @@ final class StatsTests: XCTestCase {
         XCTAssertEqual(tips(even), ["Tutto ok"])
         XCTAssertEqual(tips([]), ["Tutto ok"])
         func with(_ c: Call) -> [Request] { even + [request(1, [c, c, c])] }
-        XCTAssertEqual(tips(with(call(1, 0, read: 150_001))), ["Chat molto lunga: aprine una nuova"])
+        XCTAssertEqual(tips(with(call(1, 0, read: 150_001))), ["Chat lunga «t»: aprine una nuova"])
         XCTAssertEqual(tips(with(call(1, 100, agent: true))), ["Chiedi di non usare agenti"])
         XCTAssertEqual(tips(even + [request(1, [call(1, 1, model: "claude-opus")])]),
                        ["Per richieste brevi usa un modello più leggero"])

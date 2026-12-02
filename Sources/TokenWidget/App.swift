@@ -129,9 +129,35 @@ func times(_ pace: Double?) -> String {
     }
 }
 
+/// Piccolo indicatore a semicerchio disegnato a mano: più pieno = più veloce.
+func gaugeImage(_ pace: Double?, color: NSColor) -> NSImage {
+    let size = NSSize(width: 20, height: 14)
+    let image = NSImage(size: size, flipped: false) { _ in
+        let center = NSPoint(x: 10, y: 2)
+        func arc(_ from: CGFloat, _ to: CGFloat, _ c: NSColor) {
+            let path = NSBezierPath()
+            path.appendArc(withCenter: center, radius: 8, startAngle: from, endAngle: to, clockwise: true)
+            path.lineWidth = 3; path.lineCapStyle = .round
+            c.setStroke(); path.stroke()
+        }
+        arc(180, 0, NSColor.labelColor.withAlphaComponent(0.25))
+        let level = min(max((pace ?? 0) / 3, 0.04), 1)
+        arc(180, 180 - 180 * CGFloat(level), color)
+        return true
+    }
+    image.isTemplate = false
+    return image
+}
+
 struct BarLabel: View {
     @ObservedObject var model: Model
-    var body: some View { Text("\(Speed(model.data.pace).dot) \(times(model.data.pace))") }
+    var body: some View {
+        let pace = model.data.pace
+        HStack(spacing: 4) {
+            Image(nsImage: gaugeImage(pace, color: NSColor(Speed(pace).color)))
+            Text(times(pace)).monospacedDigit()
+        }
+    }
 }
 
 @main struct VaikiakApp: App {

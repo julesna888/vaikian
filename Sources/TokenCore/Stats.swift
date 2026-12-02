@@ -29,18 +29,19 @@ public struct Request {
     public let time: Date
     public let weight: Double
     public let calls: [Call]
+    public var session: String = ""
 }
 
 public func requests(calls: [(session: String, call: Call)], prompts: [Prompt]) -> [Request] {
     let bySession = Dictionary(grouping: prompts, by: \.session).mapValues { $0.sorted { $0.time < $1.time } }
-    var groups: [String: (prompt: Prompt, calls: [Call])] = [:]
+    var groups: [String: (session: String, prompt: Prompt, calls: [Call])] = [:]
     for (session, call) in calls {
         guard let prompt = bySession[session]?.last(where: { $0.time <= call.time }) else { continue }
-        groups["\(session)|\(prompt.time.timeIntervalSince1970)", default: (prompt, [])].calls.append(call)
+        groups["\(session)|\(prompt.time.timeIntervalSince1970)", default: (session, prompt, [])].calls.append(call)
     }
     return groups.values
         .map { Request(text: $0.prompt.text, time: $0.prompt.time,
-                       weight: $0.calls.reduce(0) { $0 + $1.weight }, calls: $0.calls) }
+                       weight: $0.calls.reduce(0) { $0 + $1.weight }, calls: $0.calls, session: $0.session) }
         .sorted { $0.weight > $1.weight }
 }
 
@@ -62,7 +63,10 @@ public func tips(_ today: [Request]) -> [String] {
     let agents = calls.filter(\.isAgent).reduce(0) { $0 + $1.weight }
     let sum = today.reduce(0) { $0 + $1.weight }
     var result: [String] = []
-    if calls.contains(where: { $0.cacheRead > 150_000 }) { result.append("Chat molto lunga: aprine una nuova") }
+    // La chat lunga si riconosce dall'ultima richiesta fatta in quella chat.
+    if let long = today.filter({ $0.calls.contains { $0.cacheRead > 150_000 } }).max(by: { $0.time < $1.time }) {
+        result.append("Chat lunga «\(cleanPrompt(long.text, limit: 35))»: aprine una nuova")
+    }
     if agents > 0.3 * total { result.append("Chiedi di non usare agenti") }
     if today.contains(where: { r in
         r.calls.count <= 2 && r.calls.contains { $0.model.contains("opus") || $0.model.contains("fable") }
