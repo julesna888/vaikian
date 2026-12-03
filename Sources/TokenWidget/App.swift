@@ -52,7 +52,7 @@ actor Reader {
     }
 
     private func every(_ seconds: Double, _ work: @escaping @MainActor (Model) async -> Void) {
-        Task {
+        Task(priority: .utility) {
             while true {
                 await work(self)
                 try? await Task.sleep(for: .seconds(seconds))

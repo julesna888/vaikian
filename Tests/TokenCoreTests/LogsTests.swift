@@ -50,4 +50,20 @@ final class LogsTests: XCTestCase {
         XCTAssertEqual(Set(loaded.calls.map(\.session)), ["sess"])
         XCTAssertTrue(loaded.calls.first { $0.call.id == "r9" }!.call.isAgent)
     }
+
+    /// Righe aggiunte dopo la prima lettura: contate una volta sola.
+    func testStoreReadsOnlyNewLines() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let url = root.appendingPathComponent("s.jsonl")
+        func line(_ id: String) -> String {
+            #"{"type":"assistant","requestId":"\#(id)","timestamp":"2026-12-01T10:00:00.000Z","message":{"model":"m","usage":{"output_tokens":1}}}"#
+        }
+        try Data((line("a") + "\n" + line("b").prefix(20)).utf8).write(to: url)
+        let store = LogStore(root: root)
+        XCTAssertEqual(store.load(since: .distantPast).calls.map(\.call.id), ["a"])
+        try Data((line("a") + "\n" + line("b") + "\n").utf8).write(to: url)
+        try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(5)], ofItemAtPath: url.path)
+        XCTAssertEqual(store.load(since: .distantPast).calls.map(\.call.id).sorted(), ["a", "b"])
+    }
 }
