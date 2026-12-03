@@ -45,5 +45,6 @@
   "menu.appearance": "Appearance",
   "appearance.system": "System",
   "appearance.light": "Light",
-  "appearance.dark": "Dark"
+  "appearance.dark": "Dark",
+  "menu.login": "Launch at login"
 }

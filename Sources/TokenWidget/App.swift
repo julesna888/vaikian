@@ -1,4 +1,5 @@
 import SwiftUI
+import ServiceManagement
 import TokenCore
 
 struct Snapshot {
@@ -106,13 +107,26 @@ func times(_ pace: Double?) -> String {
     pace.map { $0.formatted(.number.precision(.fractionLength(1)).locale(Lang.locale)) + "×" } ?? "—"
 }
 
+/// Registra o toglie l'app dagli elementi di login; restituisce lo stato reale.
+func setLaunchAtLogin(_ on: Bool) -> Bool {
+    do {
+        if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+    } catch {
+        NSLog("Avvio all'accesso non cambiato: \(error.localizedDescription)")
+    }
+    return SMAppService.mainApp.status == .enabled
+}
+
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = Model()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory) // niente icona nel Dock
         let args = CommandLine.arguments
-        if let i = args.firstIndex(of: "--snapshot"), args.count > i + 1 {
+        if args.contains("--login") {
+            print(setLaunchAtLogin(true) ? "avvio all'accesso: attivo" : "avvio all'accesso: NON attivo (stato \(SMAppService.mainApp.status.rawValue))")
+            exit(0)
+        } else if let i = args.firstIndex(of: "--snapshot"), args.count > i + 1 {
             Task { await snapshot(model, to: args[i + 1]); NSApp.terminate(nil) }
         } else {
             Appearance.apply()

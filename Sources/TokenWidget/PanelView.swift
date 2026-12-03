@@ -1,4 +1,5 @@
 import SwiftUI
+import ServiceManagement
 import TokenCore
 
 struct PanelView: View {
@@ -8,6 +9,7 @@ struct PanelView: View {
     @AppStorage("barChoice") private var barChoice = BarChoice.session.rawValue
     @AppStorage(Lang.key) private var language = ""
     @AppStorage(Appearance.key) private var appearance = Appearance.system.rawValue
+    @State private var atLogin = SMAppService.mainApp.status == .enabled
     private let neutral = Color.primary.opacity(0.5)
 
     var body: some View {
@@ -166,6 +168,7 @@ struct PanelView: View {
                     ForEach(Appearance.allCases) { Text($0.title).tag($0.rawValue) }
                 }
                 .pickerStyle(.inline)
+                Toggle(L("menu.login"), isOn: Binding(get: { atLogin }, set: { atLogin = setLaunchAtLogin($0) }))
                 Picker(L("menu.language"), selection: $language) {
                     ForEach(Lang.all, id: \.code) { Text($0.name).tag($0.code) }
                 }

@@ -45,5 +45,6 @@
   "menu.appearance": "Aspetto",
   "appearance.system": "Sistema",
   "appearance.light": "Chiaro",
-  "appearance.dark": "Scuro"
+  "appearance.dark": "Scuro",
+  "menu.login": "Avvia all'accesso"
 }
