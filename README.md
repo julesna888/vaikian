@@ -1,11 +1,14 @@
-<p align="center"><img src="assets/logo.png" width="120" alt="VAIKIAN"></p>
+<p align="center"><img src="assets/logo.svg" width="128" alt="VAIKIAN"></p>
 
 <h1 align="center">VAIKIAN</h1>
 
+<p align="center"><b>How much AI have you got left?</b> · <i>Quanta AI ti resta?</i></p>
+
 <p align="center">
-  <a href="https://github.com/julesna888/vaikian/releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/julesna888/vaikian?label=download&style=for-the-badge&color=ff6a00"></a>
-  <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-lightgrey?style=for-the-badge">
-  <img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge">
+  <a href="https://github.com/julesna888/vaikian/releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/julesna888/vaikian?label=download&style=for-the-badge&color=9468f5"></a>
+  <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-15112a?style=for-the-badge">
+  <img alt="100% local" src="https://img.shields.io/badge/100%25-local-9468f5?style=for-the-badge">
+  <img alt="MIT" src="https://img.shields.io/badge/license-MIT-15112a?style=for-the-badge">
 </p>
 
 <p align="center"><b><a href="#english">English</a> · <a href="#italiano">Italiano</a></b></p>
@@ -15,148 +18,146 @@
 <a id="english"></a>
 ## English
 
-> Claude Code and OpenAI Codex usage monitor for the Mac menu bar: your pace, your limits, your costliest requests. Free and open source.
+> Your AI coding limits, pace and costliest requests, right in the Mac menu bar. Eight tools. Free, open source, nothing leaves your Mac.
+
+<p align="center"><img src="docs/img/finestra-en.png" width="820" alt="Overview window"></p>
 
 ### Download
 
 1. Get **`Vaikian-macOS.zip`** from the [latest release](https://github.com/julesna888/vaikian/releases/latest) and unzip it.
-2. Right-click **Vaikian.app, then Open** (the app is not notarized yet, so macOS asks once).
-3. Pick your language. Done. Works on Apple Silicon and Intel.
+2. Move **Vaikian.app** to Applications, right-click it, then **Open** (not notarized yet: macOS asks once).
+3. Pick your tools. Done. Apple Silicon and Intel, macOS 14+.
 
-Or build it yourself: `git clone https://github.com/julesna888/vaikian && cd vaikian && ./build.sh`.
+### Supported tools
 
-<p align="center">
-  <img src="docs/img/pannello-chiaro-en.png" width="300" alt="Light panel">
-  <img src="docs/img/pannello-scuro-en.png" width="300" alt="Dark panel">
-</p>
+| Tool | What you see | Status |
+|---|---|---|
+| Claude Code | 5-hour and weekly limits, requests | ✅ tested |
+| OpenAI Codex | 5-hour and weekly limits, requests | ✅ tested |
+| Google Antigravity | quota (needs the `agy` CLI) | 🧪 beta |
+| Gemini CLI | tokens and requests | 🧪 beta |
+| Qwen Code | tokens and requests | 🧪 beta |
+| OpenCode | tokens and requests | 🧪 beta |
+| GitHub Copilot CLI | tokens and requests | 🧪 beta |
+| Amp | tokens and requests | 🧪 beta |
+
+**Beta** means built from the publicly known file formats and covered by tests, but not yet tried on real accounts. [Open an issue](https://github.com/julesna888/vaikian/issues) if a number looks wrong. File formats were studied from the MIT-licensed [ccusage](https://github.com/ryoppippi/ccusage) and from [CodexBar](https://github.com/steipete/CodexBar).
 
 ### What it does
 
-- **Pace:** compares the last 30 minutes with your own average over the previous 14 days.
-- **Limits:** reads your 5-hour and weekly limits by itself and estimates when they run out.
-- **Today's requests:** the most expensive ones, as a percentage of the total.
-- **Do this now:** concrete tips, naming the long chat to close.
-- **Language:** pick Italian or English on first launch (change it later in Settings). Strings live in `lang/*.json`.
-- **You choose:** on first launch pick the tools you use; disabled ones are not read. One card per tool, click it for details.
-- **Claude + Codex together:** if you use both, you see both limits and one merged list of requests. Codex limits come from its local logs, so they refresh when you use Codex. Antigravity is not supported yet: it has no documented local usage data.
-- **Launch at login:** turn it on from the gear menu (move the app to Applications first).
-- **Menu bar:** choose what to show (5-hour limit, weekly limit, pace, or icon only) from "Settings" in the panel.
+- **Menu bar:** the limit you are closest to; the star turns amber, then red.
+- **Quick panel:** one card per tool, with when it runs out at your current pace.
+- **Window:** overview, today’s costliest requests, tips, hourly chart, settings.
+- **Tips:** concrete ones, naming the long chat to close.
+- **Yours:** light, dark or system theme; launch at login; language follows your Mac (English or Italian).
+
+<p align="center">
+  <img src="docs/img/pannello-scuro-en.png" width="300" alt="Dark panel">
+  <img src="docs/img/pannello-chiaro-en.png" width="300" alt="Light panel">
+</p>
 
 ### Requirements
 
-macOS 14 or newer, Swift 5.9+ (Xcode or Command Line Tools) and Claude Code (`claude`) installed.
+Only the tools you want to watch. For Claude limits, `claude` must be installed and signed in. Codex limits come from its local logs, so they refresh when you use Codex.
 
-### Install (3 steps)
+### Two Claude accounts (optional)
 
-1. Install [Claude Code](https://claude.com/claude-code) and sign in: run `claude` in Terminal and follow the prompts.
-2. Clone and build:
-
-       git clone https://github.com/julesna888/vaikian && cd vaikian && ./build.sh
-
-3. Open the app: `open Vaikian.app`. It appears in the menu bar.
-
-It reads **your** chats in `~/.claude/projects` and **your** limits, so it works with your own account (Pro, Max, Team).
-
-### Two accounts (optional)
-
-To show limits for an account different from your terminal's, sign in separately for the widget:
+To show the limits of an account different from your terminal’s:
 
     CLAUDE_CONFIG_DIR="$HOME/.claude-widget" claude auth login --claudeai
 
-If `~/.claude-widget` exists the widget uses it; otherwise it uses your normal account.
+### Privacy
+
+Your chat files are only read, never changed. VAIKIAN has no server and sends nothing; limits are asked through each tool’s own command. Token weight is an estimate (input 1, output 5, cache write 1.25, cache read 0.1).
 
 ### Troubleshooting
 
-- **"Limit unavailable":** `claude` isn't installed or you aren't signed in. Try `claude -p "/usage"` in Terminal.
-- **macOS blocks the app:** right-click `Vaikian.app`, then Open.
+- **No limit shown:** sign in to the tool and use it once. For Claude try `claude -p "/usage"`.
+- **First read is slow:** with gigabytes of chats it takes a couple of minutes, then only new lines are read.
 
-### Privacy
+### Build it yourself
 
-Read-only access to `~/.claude/projects`. Nothing is sent anywhere: it all runs on your Mac. Token weight is an estimate (input 1, output 5, cache write 1.25, cache read 0.1).
-
-### Development
-
+    git clone https://github.com/julesna888/vaikian && cd vaikian && ./build.sh
     swift test
-    Vaikian.app/Contents/MacOS/Vaikian --snapshot FOLDER [--demo] [--settings] [-language it|en] [-tools claude,codex]
+
+Swift 5.9+. `TokenCore` is the logic (tested), `TokenWidget` the interface. Strings live in `lang/*.json`. `assets/icon.sh` rebuilds the icon from `logo.svg`. Screenshots:
+
+    Vaikian.app/Contents/MacOS/Vaikian --snapshot FOLDER --demo -AppleLanguages "(en)" -tools claude,codex
 
 ### License
 
 MIT
-
 
 ---
 
 <a id="italiano"></a>
 ## Italiano
 
-> Monitor dei consumi di Claude Code e OpenAI Codex nella barra del Mac: il tuo ritmo, i tuoi limiti, le richieste più costose. Gratis e open source.
+> Limiti, ritmo e richieste più costose dei tuoi assistenti AI, nella barra del Mac. Otto strumenti. Gratis, open source, niente esce dal tuo Mac.
+
+<p align="center"><img src="docs/img/finestra-it.png" width="820" alt="Finestra Panoramica"></p>
 
 ### Scarica
 
-1. Prendi **`Vaikian-macOS.zip`** dall'[ultima release](https://github.com/julesna888/vaikian/releases/latest) e decomprimilo.
-2. Tasto destro su **Vaikian.app, poi Apri** (l'app non è ancora notarizzata: macOS lo chiede una volta).
-3. Scegli la lingua. Fatto. Funziona su Apple Silicon e Intel.
+1. Prendi **`Vaikian-macOS.zip`** dall’[ultima release](https://github.com/julesna888/vaikian/releases/latest) e decomprimilo.
+2. Sposta **Vaikian.app** in Applicazioni, tasto destro, poi **Apri** (non è ancora notarizzata: macOS lo chiede una volta).
+3. Scegli i tuoi strumenti. Fatto. Apple Silicon e Intel, macOS 14+.
 
-Oppure compila da solo: `git clone https://github.com/julesna888/vaikian && cd vaikian && ./build.sh`.
+### Strumenti supportati
 
-<p align="center">
-  <img src="docs/img/pannello-chiaro.png" width="300" alt="Pannello chiaro">
-  <img src="docs/img/pannello-scuro.png" width="300" alt="Pannello scuro">
-</p>
+| Strumento | Cosa vedi | Stato |
+|---|---|---|
+| Claude Code | limiti 5 ore e settimana, richieste | ✅ provato |
+| OpenAI Codex | limiti 5 ore e settimana, richieste | ✅ provato |
+| Google Antigravity | quota (serve il comando `agy`) | 🧪 beta |
+| Gemini CLI | token e richieste | 🧪 beta |
+| Qwen Code | token e richieste | 🧪 beta |
+| OpenCode | token e richieste | 🧪 beta |
+| GitHub Copilot CLI | token e richieste | 🧪 beta |
+| Amp | token e richieste | 🧪 beta |
+
+**Beta** vuol dire: costruito sui formati pubblici dei file e coperto da test, ma non ancora provato su account veri. Se un numero non torna, [apri una segnalazione](https://github.com/julesna888/vaikian/issues). I formati sono stati studiati da [ccusage](https://github.com/ryoppippi/ccusage) (MIT) e da [CodexBar](https://github.com/steipete/CodexBar).
 
 ### Cosa fa
 
-- **Ritmo:** confronta gli ultimi 30 minuti con la tua media dei 14 giorni precedenti (verde, arancione, rosso).
-- **Limiti:** legge da solo il limite delle 5 ore e della settimana e stima quando finiscono.
-- **Richieste di oggi:** le più costose, in percentuale sul totale.
-- **Lingua:** al primo avvio scegli italiano o inglese (si cambia da Impostazioni). Le frasi stanno in `lang/*.json`: per aggiungere una lingua copia `lang/en.json`, traducilo e aggiungi la lingua in `Sources/TokenWidget/Lang.swift`.
-- **Scegli tu:** al primo avvio indichi gli strumenti che usi; quelli spenti non vengono letti. Una card per strumento, un clic per i dettagli.
-- **Claude + Codex insieme:** se li usi entrambi vedi i due limiti e un'unica lista di richieste. I limiti di Codex vengono dai suoi file locali: si aggiornano quando usi Codex. Antigravity non è ancora supportato: non ha dati locali documentati.
-- **Avvio all'accesso:** si attiva dall'ingranaggio (prima sposta l'app in Applicazioni).
-- **Barra del Mac:** scegli tu cosa mostrare (limite 5 ore, limite settimana, ritmo o solo icona) da "Impostazioni" nel pannello.
-- **Fai subito:** consigli concreti, con il nome della chat lunga da chiudere.
+- **Barra del Mac:** il limite a cui sei più vicino; la stella diventa ambra, poi rossa.
+- **Pannello rapido:** una card per strumento, con quando finisce al ritmo attuale.
+- **Finestra:** panoramica, richieste più costose di oggi, consigli, grafico per ora, impostazioni.
+- **Consigli:** concreti, con il nome della chat lunga da chiudere.
+- **Su misura:** tema chiaro, scuro o di sistema; avvio all’accesso; la lingua segue il Mac (italiano o inglese).
+
+<p align="center">
+  <img src="docs/img/pannello-scuro.png" width="300" alt="Pannello scuro">
+  <img src="docs/img/pannello-chiaro.png" width="300" alt="Pannello chiaro">
+</p>
 
 ### Requisiti
 
-macOS 14 o più recente, Swift 5.9+ (Xcode o Command Line Tools) e Claude Code (`claude`) installato.
+Solo gli strumenti che vuoi controllare. Per i limiti di Claude, `claude` deve essere installato con l’accesso fatto. I limiti di Codex vengono dai suoi file locali: si aggiornano quando lo usi.
 
-### Installazione (3 passi)
+### Due account Claude (opzionale)
 
-1. Installa [Claude Code](https://claude.com/claude-code) e fai l'accesso: scrivi `claude` nel Terminale e segui le istruzioni.
-2. Scarica questo repo e compila:
-
-       git clone https://github.com/julesna888/vaikian && cd vaikian && ./build.sh
-
-3. Apri l'app: `open Vaikian.app`. Appare nella barra del Mac.
-
-Il widget legge **le tue** chat in `~/.claude/projects` e **il tuo** limite, quindi funziona con il tuo account (Pro, Max, Team).
-
-### Se hai due account (opzionale)
-
-Per mostrare i limiti di un account diverso da quello del terminale, fai un accesso separato per il widget:
+Per mostrare i limiti di un account diverso da quello del terminale:
 
     CLAUDE_CONFIG_DIR="$HOME/.claude-widget" claude auth login --claudeai
 
-Se la cartella `~/.claude-widget` esiste, il widget usa quella; altrimenti usa l'account normale.
+### Privacy
+
+I file delle chat vengono solo letti, mai modificati. VAIKIAN non ha server e non invia nulla; i limiti si chiedono col comando di ogni strumento. Il peso dei token è una stima (input 1, output 5, scrittura cache 1,25, lettura cache 0,1).
 
 ### Problemi comuni
 
-- **"Limite non disponibile":** `claude` non è installato o non hai fatto l'accesso. Prova `claude -p "/usage"` nel Terminale.
-- **macOS blocca l'app:** tasto destro su `Vaikian.app`, poi Apri.
-- **Chat in un'altra cartella:** il widget legge solo `~/.claude/projects`.
+- **Nessun limite:** accedi allo strumento e usalo una volta. Per Claude prova `claude -p "/usage"`.
+- **Prima lettura lenta:** con gigabyte di chat servono un paio di minuti, poi legge solo le righe nuove.
 
-### Privacy
+### Compila da solo
 
-- Legge in **sola lettura** le chat in `~/.claude/projects`.
-- **Non invia nulla** a nessun server: gira tutto sul tuo Mac.
-- Il peso dei token è una **stima** (input 1, output 5, scrittura cache 1,25, lettura cache 0,1).
-
-### Sviluppo
-
+    git clone https://github.com/julesna888/vaikian && cd vaikian && ./build.sh
     swift test
-    Vaikian.app/Contents/MacOS/Vaikian --snapshot CARTELLA   # salva le immagini del pannello
 
-Il codice è diviso in `TokenCore` (logica e test) e `TokenWidget` (interfaccia).
+Swift 5.9+. `TokenCore` è la logica (con test), `TokenWidget` l’interfaccia. Le frasi stanno in `lang/*.json`. `assets/icon.sh` rigenera l’icona da `logo.svg`. Immagini:
+
+    Vaikian.app/Contents/MacOS/Vaikian --snapshot FOLDER --demo -AppleLanguages "(en)" -tools claude,codex
 
 ### Licenza
 

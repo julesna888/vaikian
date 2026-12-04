@@ -6,7 +6,8 @@ public struct Call {
     public let model: String
     public let isAgent: Bool
     public let input, output, cacheWrite, cacheRead: Int
-    public var isCodex = false
+    /// Strumento di provenienza ("claude", "codex", "gemini"…).
+    public var source = "claude"
     public var weight: Double {
         Double(input) + 5 * Double(output) + 1.25 * Double(cacheWrite) + 0.1 * Double(cacheRead)
     }
@@ -83,7 +84,12 @@ public func dedup(_ calls: [Call]) -> [Call] {
     return best.values.sorted { $0.time < $1.time }
 }
 
-public final class LogStore {
+/// Chiunque sappia dare chiamate e richieste da una certa data in poi.
+public protocol Store {
+    func load(since: Date) -> (calls: [(session: String, call: Call)], prompts: [Prompt])
+}
+
+public final class LogStore: Store {
     private struct File {
         var modified = Date.distantPast
         var offset: UInt64 = 0

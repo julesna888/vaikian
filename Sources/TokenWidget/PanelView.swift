@@ -1,90 +1,48 @@
 import SwiftUI
-import ServiceManagement
 import TokenCore
-
-enum Screen { case main, settings }
 
 struct PanelView: View {
     // Il colore dice solo quanto sei vicino al limite: verde, arancione, rosso. Il resto è neutro.
     @ObservedObject var model: Model
-    @State var screen = Screen.main
-
-    @AppStorage("barChoice") private var barChoice = BarChoice.session.rawValue
-    @AppStorage(Lang.key) private var language = ""
     @AppStorage(Tool.key) private var tools = ""
     @AppStorage(Appearance.key) private var appearance = Appearance.system.rawValue
     @AppStorage("showRequests") private var showRequests = false
     @AppStorage("showTips") private var showTips = false
     @State private var open: Set<Tool> = []
-    @State private var picked: Set<Tool> = Set(Tool.allCases.filter(\.isInstalled))
-    @State private var atLogin = SMAppService.mainApp.status == .enabled
-    private let neutral = Color.primary.opacity(0.5)
+    private let neutral = Theme.accent.opacity(0.75)
 
     var body: some View {
         Group {
-            if language.isEmpty { languageSetup }
-            else if Tool.list(tools).isEmpty { toolSetup }
-            else if screen == .settings { settings }
+            if Tool.list(tools).isEmpty { start }
             else { main }
         }
         .padding(14)
         .frame(width: 340)
+        .foregroundStyle(Theme.text)
+        .tint(Theme.accent)
+        .background(Theme.background)
         .onChange(of: appearance) { _, _ in Appearance.apply() }
     }
 
-    // MARK: primo avvio
-
-    private var languageSetup: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "globe").font(.largeTitle).foregroundStyle(.secondary)
-            Text(L("choose.title")).font(.headline).multilineTextAlignment(.center)
-            ForEach(Lang.all, id: \.code) { lang in
-                Button { language = lang.code } label: { Text(lang.name).frame(maxWidth: .infinity) }
-                    .controlSize(.large)
-            }
+    private var start: some View {
+        VStack(spacing: 10) {
+            Logo(size: 56)
+            Text(L("welcome.text")).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            Button(L("welcome.start")) { Windows.shared.show(.welcome) }.buttonStyle(PrimaryButton())
         }
         .padding(6)
-    }
-
-    private var toolSetup: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(L("tools.title")).font(.title3.weight(.semibold))
-            ForEach(Tool.allCases) { tool in
-                toolRow(tool, isOn: Binding(get: { picked.contains(tool) },
-                                            set: { if $0 { picked.insert(tool) } else { picked.remove(tool) } }))
-            }
-            Text(L("tools.note")).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Button { save(picked) } label: { Text(L("tools.continue")).frame(maxWidth: .infinity) }
-                .controlSize(.large).buttonStyle(.borderedProminent)
-                .disabled(picked.isEmpty)
-        }
-    }
-
-    private func toolRow(_ tool: Tool, isOn: Binding<Bool>) -> some View {
-        Toggle(isOn: isOn) {
-            HStack {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(tool.name).font(.callout.weight(.semibold))
-                    Text(L(tool.isInstalled ? "tools.found" : "tools.missing")).font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-            }
-        }
-        .toggleStyle(.switch)
-        .padding(10)
-        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
-    }
-
-    private func save(_ chosen: Set<Tool>) {
-        tools = Tool.allCases.filter(chosen.contains).map(\.rawValue).joined(separator: ",")
-        Task { await model.refresh() }
     }
 
     // MARK: schermata principale
 
     private var main: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(model.tools, id: \.tool) { card($0) }
+            // con tanti strumenti le card scorrono, così il fondo del pannello resta sullo schermo
+            if model.tools.count > 5 {
+                ScrollView { VStack(spacing: 10) { ForEach(model.tools, id: \.tool) { card($0) } } }.frame(height: 460)
+            } else {
+                ForEach(model.tools, id: \.tool) { card($0) }
+            }
             Label(paceSentence, systemImage: Speed(model.data.pace).icon)
                 .font(.caption).foregroundStyle(.secondary)
                 .padding(.horizontal, 4)
@@ -98,17 +56,50 @@ struct PanelView: View {
                 }
             }
             Divider()
+            HStack {
+                Button(L("open.app")) { Windows.shared.show(.main) }.keyboardShortcut("o")
+                Spacer()
+                Button(L("quit")) { NSApp.terminate(nil) }.keyboardShortcut("q")
+            }
+            .buttonStyle(.plain).font(.callout.weight(.semibold))
             footer
         }
     }
 
     /// Una card per strumento: a colpo d'occhio la percentuale e se finisci; un clic apre gli altri limiti.
-    private func card(_ usage: Usage) -> some View {
+    @ViewBuilder private func card(_ usage: Usage) -> some View {
+        if usage.tool.publishesLimits { limitCard(usage) } else { tokenCard(usage) }
+    }
+
+    /// Strumenti senza limiti pubblicati: si vede quanto hai usato oggi.
+    private func tokenCard(_ usage: Usage) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                title(usage.tool)
+                Spacer()
+                Text(usage.tokens.formatted(.number.notation(.compactName).locale(Lang.locale)))
+                    .font(.system(size: 22, weight: .bold, design: .rounded)).monospacedDigit()
+            }
+            Text(usage.ready ? L("tokens.today", "\(usage.calls)") : L("reading")).font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(CardStyle(tint: Theme.accent))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func title(_ tool: Tool) -> some View {
+        HStack(spacing: 6) {
+            Text(tool.short).font(.headline)
+            if tool.isBeta { BetaTag() }
+        }
+    }
+
+    private func limitCard(_ usage: Usage) -> some View {
         let weekly = usage.limits?.session == nil
         let limit = usage.limits?.session ?? usage.limits?.week
         let forecast = weekly ? usage.week : usage.session
         var danger = false
-        var sentence = L(usage.tool == .claude ? "nodata.claude" : "nodata.codex")
+        var sentence = L("nodata", usage.tool.short)
         if limit != nil {
             switch forecast {
             case .measuring: sentence = L("forecast.measuring")
@@ -118,24 +109,24 @@ struct PanelView: View {
         } else if !usage.ready {
             sentence = L("reading")
         }
-        let tint = danger ? Color.red : level(limit?.percent)
+        let tint = danger ? Theme.danger : level(limit?.percent)
         let isOpen = open.contains(usage.tool)
         return Button {
             if isOpen { open.remove(usage.tool) } else { open.insert(usage.tool) }
         } label: {
             VStack(alignment: .leading, spacing: 7) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(usage.tool.short).font(.headline)
+                    title(usage.tool)
                     if limit != nil { Text(L(weekly ? "short.week" : "short.session")).font(.caption).foregroundStyle(.secondary) }
                     Spacer()
                     Text(limit.map { "\($0.percent)%" } ?? "—").font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit()
                     Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                         .rotationEffect(.degrees(isOpen ? 180 : 0))
                 }
-                bar(Double(limit?.percent ?? 0) / 100, tint, height: 8)
+                Meter(share: Double(limit?.percent ?? 0) / 100, color: tint)
                 Label(sentence, systemImage: danger ? "exclamationmark.triangle.fill" : "clock")
                     .font(.callout)
-                    .foregroundStyle(danger ? Color.red : Color.primary)
+                    .foregroundStyle(danger ? Theme.danger : Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
                 if isOpen, let limits = usage.limits {
                     Divider()
@@ -144,17 +135,11 @@ struct PanelView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(12)
-            .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+            .modifier(CardStyle(tint: tint))
             .contentShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
         .accessibilityHint(L("a11y.card"))
-    }
-
-    private func level(_ percent: Int?) -> Color {
-        guard let percent else { return .gray }
-        return percent >= 90 ? .red : percent >= 70 ? .orange : .green
     }
 
     private func limitRow(_ name: String, _ limit: Limit, _ forecast: Forecast) -> some View {
@@ -168,8 +153,8 @@ struct PanelView: View {
                 Text("\(limit.percent)%").bold().monospacedDigit()
             }
             .font(.callout)
-            bar(Double(limit.percent) / 100, danger ? .red : neutral, height: 5)
-            Text(note).font(.caption).foregroundStyle(danger ? Color.red : Color.secondary)
+            Meter(share: Double(limit.percent) / 100, color: danger ? Theme.danger : neutral, height: 5)
+            Text(note).font(.caption).foregroundStyle(danger ? Theme.danger : Color.secondary)
         }
         .accessibilityElement(children: .combine)
     }
@@ -196,58 +181,18 @@ struct PanelView: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
                     Text(text).lineLimit(1)
-                    if model.tools.count > 1, request.calls.first?.isCodex == true {
-                        Text("Codex").font(.caption2).foregroundStyle(.secondary)
+                    if model.tools.count > 1, let tool = request.calls.first.flatMap({ Tool(rawValue: $0.source) }) {
+                        Text(tool.short).font(.caption2).foregroundStyle(.secondary)
                     }
                     Spacer()
                     Text("\(Int((share * 100).rounded()))%").monospacedDigit().foregroundStyle(.secondary)
                 }
                 .font(.callout)
-                bar(share, neutral, height: 4)
+                Meter(share: share, color: neutral, height: 4)
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(L("a11y.request", text, "\(Int((share * 100).rounded()))"))
             .help(cleanPrompt(request.text, limit: 400).nonEmpty ?? L("attachment"))
-        }
-    }
-
-    // MARK: impostazioni
-
-    private var settings: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Button { screen = .main } label: { Label(L("menu.settings"), systemImage: "chevron.left").font(.headline) }
-                .buttonStyle(.plain)
-                .keyboardShortcut(.cancelAction)
-            section(L("settings.tools")) {
-                ForEach(Tool.allCases) { tool in
-                    let current = Set(Tool.list(tools))
-                    toolRow(tool, isOn: Binding(get: { current.contains(tool) },
-                                                set: { save($0 ? current.union([tool]) : current.subtracting([tool])) }))
-                        .disabled(current == [tool]) // almeno uno deve restare acceso
-                }
-            }
-            section(L("menu.bar")) {
-                Picker(L("menu.bar"), selection: $barChoice) {
-                    ForEach(BarChoice.allCases) { Text($0.title).tag($0.rawValue) }
-                }
-                .labelsHidden()
-            }
-            section(L("menu.appearance")) {
-                Picker(L("menu.appearance"), selection: $appearance) {
-                    ForEach(Appearance.allCases) { Text($0.title).tag($0.rawValue) }
-                }
-                .pickerStyle(.segmented).labelsHidden()
-            }
-            section(L("menu.language")) {
-                Picker(L("menu.language"), selection: $language) {
-                    ForEach(Lang.all, id: \.code) { Text($0.name).tag($0.code) }
-                }
-                .pickerStyle(.segmented).labelsHidden()
-            }
-            Toggle(L("menu.login"), isOn: Binding(get: { atLogin }, set: { atLogin = setLaunchAtLogin($0) }))
-                .toggleStyle(.switch)
-            Divider()
-            Button(L("quit")) { NSApp.terminate(nil) }.keyboardShortcut("q")
         }
     }
 
@@ -260,7 +205,7 @@ struct PanelView: View {
             Spacer()
             iconButton("arrow.clockwise", L("refresh")) { Task { await model.refresh() } }
                 .keyboardShortcut("r")
-            iconButton("gearshape", L("menu.settings")) { screen = .settings }
+            iconButton("gearshape", L("menu.settings")) { Windows.shared.show(.main, page: .settings) }
                 .keyboardShortcut(",")
         }
     }
@@ -288,37 +233,28 @@ struct PanelView: View {
             if isOpen.wrappedValue { content() }
         }
     }
+}
 
-    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-            content()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
+func clock(_ date: Date) -> String {
+    let formatter = DateFormatter()
+    formatter.dateFormat = "HH:mm"
+    return formatter.string(from: date)
+}
 
-    private func bar(_ share: Double, _ color: Color, height: CGFloat) -> some View {
-        GeometryReader { area in
-            ZStack(alignment: .leading) {
-                Capsule().fill(.quaternary)
-                Capsule().fill(color).frame(width: share > 0 ? max(height, area.size.width * min(share, 1)) : 0)
-            }
-        }
-        .frame(height: height)
-        .accessibilityHidden(true)
-    }
+func when(_ date: Date) -> String {
+    let formatter = DateFormatter()
+    formatter.locale = Lang.locale
+    formatter.dateFormat = L(Calendar.current.isDateInToday(date) ? "date.today" : "date.other")
+    return formatter.string(from: date)
+}
 
-    private func clock(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm"
-        return formatter.string(from: date)
-    }
-
-    private func when(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Lang.locale
-        formatter.dateFormat = L(Calendar.current.isDateInToday(date) ? "date.today" : "date.other")
-        return formatter.string(from: date)
+/// Fondo comune delle card: colore pieno e un filo del colore di stato.
+private struct CardStyle: ViewModifier {
+    let tint: Color
+    func body(content: Content) -> some View {
+        content.padding(12)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(tint.opacity(0.35)))
     }
 }
 

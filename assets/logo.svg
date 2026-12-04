@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="149 153 956 956">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15112A"/><stop offset="1" stop-color="#080611"/></linearGradient>
+    <linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="450" y1="640" x2="600" y2="860"><stop offset="0" stop-color="#FBF8F2"/><stop offset="1" stop-color="#D6CFCB"/></linearGradient>
+    <linearGradient id="star" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B08CFF"/><stop offset="1" stop-color="#9468F5"/></linearGradient>
+  </defs>
+  <rect x="149" y="153" width="956" height="956" rx="226" fill="url(#bg)"/>
+  <path fill="url(#fold)" d="M286 491C286 468 306 451 332 451L443 451C462 451 477 460 486 477L623 743L718 562C725 548 737 539 752 539C766 539 777 546 784 558L824 634C832 649 832 668 824 683L708 907C696 931 676 944 650 944L576 944C546 944 521 929 507 903L293 515C288 507 286 499 286 491Z"/>
+  <path fill="#FBF8F2" d="M623 743L718 562C725 548 737 539 752 539C766 539 777 546 784 558L824 634C832 649 832 668 824 683L708 907C696 931 676 944 650 944L576 944C551 944 530 935 515 918C510 912 513 908 521 908C536 907 548 897 556 881Z"/>
+  <path fill="url(#star)" d="M825 342C828 327 846 327 849 342C865 421 883 437 953 446C969 449 969 468 953 470C883 480 865 496 849 570C846 585 828 585 825 570C809 496 791 480 722 470C706 468 706 449 722 446C791 437 809 421 825 342Z"/>
+</svg>

@@ -1,14 +1,10 @@
 import Foundation
 
-/// Traduzioni: file JSON in lang/ (copiati in Resources/lang dal build). La lingua scelta sta in UserDefaults.
+/// Traduzioni: file JSON in lang/ (copiati in Resources/lang dal build). La lingua è sempre quella del Mac.
 enum Lang {
-    static let key = "language"
-    static let all: [(code: String, name: String)] = [("it", "Italiano"), ("en", "English")]
+    static let current = Locale.preferredLanguages.first?.hasPrefix("it") == true ? "it" : "en"
+    static let locale = Locale(identifier: current == "it" ? "it_IT" : "en_US")
     private static var cache: [String: [String: String]] = [:]
-
-    static var current: String? { UserDefaults.standard.string(forKey: key) }
-
-    static var locale: Locale { Locale(identifier: current == "en" ? "en_US" : "it_IT") }
 
     private static func table(_ code: String) -> [String: String] {
         if let cached = cache[code] { return cached }
@@ -21,7 +17,7 @@ enum Lang {
 
     /// Frase tradotta; {0}, {1}… sono sostituiti dagli argomenti. Se manca, torna l'inglese, poi la chiave.
     static func text(_ name: String, _ args: [String] = []) -> String {
-        var out = table(current ?? "en")[name] ?? table("en")[name] ?? name
+        var out = table(current)[name] ?? table("en")[name] ?? name
         for (i, arg) in args.enumerated() { out = out.replacingOccurrences(of: "{\(i)}", with: arg) }
         return out
     }

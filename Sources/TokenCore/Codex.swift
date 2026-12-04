@@ -54,7 +54,7 @@ func parseCodex(_ data: Data, session: String, model: inout String) -> (calls: [
             var call = Call(id: "codex-\(session)-\(total)", time: time, model: current, isAgent: false,
                             input: max(n("input_tokens") - n("cached_input_tokens"), 0), output: n("output_tokens"),
                             cacheWrite: 0, cacheRead: n("cached_input_tokens"))
-            call.isCodex = true
+            call.source = "codex"
             calls.append(call)
         default:
             return
