@@ -35,13 +35,13 @@
 | Claude Code | 5-hour and weekly limits, requests | ✅ tested |
 | OpenAI Codex | 5-hour and weekly limits, requests | ✅ tested |
 | Google Antigravity | quota (needs the `agy` CLI) | 🧪 beta |
-| Gemini CLI | tokens and requests | 🧪 beta |
-| Qwen Code | tokens and requests | 🧪 beta |
-| OpenCode | tokens and requests | 🧪 beta |
+| Gemini CLI | tokens and requests | ✅ tested |
+| Qwen Code | tokens and requests | ✅ tested |
+| OpenCode | tokens and requests | ✅ tested |
 | GitHub Copilot CLI | tokens and requests | ✅ tested |
 | Amp | tokens and requests | 🧪 beta |
 
-**Beta** means built from the publicly known file formats and covered by tests, but not yet tried on real accounts. [Open an issue](https://github.com/julesna888/vaikian/issues) if a number looks wrong. File formats were studied from the MIT-licensed [ccusage](https://github.com/ryoppippi/ccusage) and from [CodexBar](https://github.com/steipete/CodexBar).
+**Tested** means checked against the files written by the real program (Gemini CLI, Qwen Code and OpenCode were run against a local mock model with known token counts). **Beta** means built from the publicly known formats and covered by tests, but not yet tried with the real program. [Open an issue](https://github.com/julesna888/vaikian/issues) if a number looks wrong. File formats were studied from the MIT-licensed [ccusage](https://github.com/ryoppippi/ccusage) and from [CodexBar](https://github.com/steipete/CodexBar).
 
 ### What it does
 
@@ -111,13 +111,13 @@ MIT
 | Claude Code | limiti 5 ore e settimana, richieste | ✅ provato |
 | OpenAI Codex | limiti 5 ore e settimana, richieste | ✅ provato |
 | Google Antigravity | quota (serve il comando `agy`) | 🧪 beta |
-| Gemini CLI | token e richieste | 🧪 beta |
-| Qwen Code | token e richieste | 🧪 beta |
-| OpenCode | token e richieste | 🧪 beta |
+| Gemini CLI | token e richieste | ✅ provato |
+| Qwen Code | token e richieste | ✅ provato |
+| OpenCode | token e richieste | ✅ provato |
 | GitHub Copilot CLI | token e richieste | ✅ provato |
 | Amp | token e richieste | 🧪 beta |
 
-**Beta** vuol dire: costruito sui formati pubblici dei file e coperto da test, ma non ancora provato su account veri. Se un numero non torna, [apri una segnalazione](https://github.com/julesna888/vaikian/issues). I formati sono stati studiati da [ccusage](https://github.com/ryoppippi/ccusage) (MIT) e da [CodexBar](https://github.com/steipete/CodexBar).
+**Provato** vuol dire: verificato sui file scritti dal programma vero (Gemini CLI, Qwen Code e OpenCode sono stati fatti girare con un finto modello locale dai consumi noti). **Beta** vuol dire: costruito sui formati pubblici e coperto da test, ma non ancora provato col programma vero. Se un numero non torna, [apri una segnalazione](https://github.com/julesna888/vaikian/issues). I formati sono stati studiati da [ccusage](https://github.com/ryoppippi/ccusage) (MIT) e da [CodexBar](https://github.com/steipete/CodexBar).
 
 ### Cosa fa
 

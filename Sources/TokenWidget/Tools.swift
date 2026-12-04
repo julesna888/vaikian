@@ -29,8 +29,8 @@ enum Tool: String, CaseIterable, Identifiable {
         default: name
         }
     }
-    /// Provati con dati veri Claude, Codex e Copilot; gli altri seguono i formati pubblici.
-    var isBeta: Bool { ![.claude, .codex, .copilot].contains(self) }
+    /// Antigravity e Amp seguono i formati pubblici ma non sono ancora stati provati col programma vero.
+    var isBeta: Bool { self == .antigravity || self == .amp }
     var publishesLimits: Bool { [.claude, .codex, .antigravity].contains(self) }
 
     var folder: URL {

@@ -15,7 +15,7 @@ public struct AgentLoad: Identifiable, Equatable {
 }
 
 private let assistants = ["claude": "claude", "claude.exe": "claude", "codex": "codex", "agy": "antigravity",
-                          "gemini": "gemini", "qwen": "qwen", "opencode": "opencode", "copilot": "copilot", "amp": "amp"]
+                          "gemini": "gemini", "qwen": "qwen", "opencode": "opencode", "opencode.exe": "opencode", "copilot": "copilot", "amp": "amp"]
 
 /// Legge l'uscita di `ps -axo pid=,ppid=,pcpu=,rss=,command=`.
 public func parseProcesses(_ text: String, cores: Int) -> [AgentLoad] {
