@@ -38,7 +38,7 @@
 | Gemini CLI | tokens and requests | 🧪 beta |
 | Qwen Code | tokens and requests | 🧪 beta |
 | OpenCode | tokens and requests | 🧪 beta |
-| GitHub Copilot CLI | tokens and requests | 🧪 beta |
+| GitHub Copilot CLI | tokens and requests | ✅ tested |
 | Amp | tokens and requests | 🧪 beta |
 
 **Beta** means built from the publicly known file formats and covered by tests, but not yet tried on real accounts. [Open an issue](https://github.com/julesna888/vaikian/issues) if a number looks wrong. File formats were studied from the MIT-licensed [ccusage](https://github.com/ryoppippi/ccusage) and from [CodexBar](https://github.com/steipete/CodexBar).
@@ -114,7 +114,7 @@ MIT
 | Gemini CLI | token e richieste | 🧪 beta |
 | Qwen Code | token e richieste | 🧪 beta |
 | OpenCode | token e richieste | 🧪 beta |
-| GitHub Copilot CLI | token e richieste | 🧪 beta |
+| GitHub Copilot CLI | token e richieste | ✅ provato |
 | Amp | token e richieste | 🧪 beta |
 
 **Beta** vuol dire: costruito sui formati pubblici dei file e coperto da test, ma non ancora provato su account veri. Se un numero non torna, [apri una segnalazione](https://github.com/julesna888/vaikian/issues). I formati sono stati studiati da [ccusage](https://github.com/ryoppippi/ccusage) (MIT) e da [CodexBar](https://github.com/steipete/CodexBar).
