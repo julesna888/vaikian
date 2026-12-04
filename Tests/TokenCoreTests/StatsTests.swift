@@ -50,7 +50,9 @@ final class StatsTests: XCTestCase {
         XCTAssertEqual(tips(even), [Tip("tip.ok")])
         XCTAssertEqual(tips([]), [Tip("tip.ok")])
         func with(_ c: Call) -> [Request] { even + [request(1, [c, c, c])] }
-        XCTAssertEqual(tips(with(call(1, 0, read: 150_001))), [Tip("tip.long", "t")])
+        let long = tips(with(call(1, 0, read: 150_001)))
+        XCTAssertEqual(long.map(\.key), ["tip.long"])
+        XCTAssertEqual(long.first?.arg, "t") // senza titolo si usa la richiesta
         XCTAssertEqual(tips(with(call(1, 100, agent: true))), [Tip("tip.agents")])
         XCTAssertEqual(tips(even + [request(1, [call(1, 1, model: "claude-opus")])]),
                        [Tip("tip.lighter")])

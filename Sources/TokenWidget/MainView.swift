@@ -5,9 +5,9 @@ import TokenCore
 /// La finestra unica: barra laterale e quattro pagine.
 struct MainView: View {
     enum Page: String, CaseIterable {
-        case overview, activity, tips, settings
+        case overview, activity, impact, tips, settings
         var icon: String {
-            switch self { case .overview: "house"; case .activity: "chart.bar"; case .tips: "lightbulb"; case .settings: "gearshape" }
+            switch self { case .overview: "house"; case .activity: "chart.bar"; case .impact: "cpu"; case .tips: "lightbulb"; case .settings: "gearshape" }
         }
     }
     @ObservedObject var model: Model
@@ -31,6 +31,7 @@ struct MainView: View {
                     switch model.page {
                     case .overview: overview
                     case .activity: activity
+                    case .impact: ImpactView(model: model)
                     case .tips: advice
                     case .settings: SettingsView(model: model)
                     }
@@ -203,7 +204,13 @@ struct MainView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         if let tool = request.calls.first.flatMap({ Tool(rawValue: $0.source) }) { ToolBadge(tool: tool, size: 18) }
-                        Text(prompt(request)).lineLimit(1)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(prompt(request)).lineLimit(1)
+                            if let chat = model.data.chats[request.session] {
+                                Text([chat.title, chat.folder.map { L("tip.folder", $0) }].compactMap { $0 }.joined(separator: " · "))
+                                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                        }
                         Spacer()
                         Text(clock(request.time)).foregroundStyle(.secondary)
                         Text(share(request).formatted(.percent.precision(.fractionLength(0)))).bold().frame(width: 46, alignment: .trailing)
@@ -221,7 +228,7 @@ struct MainView: View {
     private var advice: some View {
         VStack(spacing: 8) {
             ForEach(model.data.tips.isEmpty ? [Tip("tip.ok")] : model.data.tips, id: \.self) { tip in
-                Label { Text(L(tip.key, tip.arg ?? "")).fixedSize(horizontal: false, vertical: true) }
+                Label { TipText(tip: tip) }
                 icon: { Image(systemName: tip.key == "tip.ok" ? "checkmark.circle" : "lightbulb").foregroundStyle(Theme.highlight) }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .modifier(Panel())

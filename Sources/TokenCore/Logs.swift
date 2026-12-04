@@ -98,6 +98,7 @@ public final class LogStore: Store {
         var session = ""
         var model = ""
         var codex: CodexReading?
+        var chat = Chat()
     }
 
     private let root: URL
@@ -105,6 +106,8 @@ public final class LogStore: Store {
 
     private let isCodex: Bool
     private var latest: CodexReading?
+    /// Titolo e cartella di ogni chat, per riconoscerla.
+    public private(set) var chats: [String: Chat] = [:]
 
     public init(root: URL, isCodex: Bool = false) {
         self.root = root
@@ -123,6 +126,7 @@ public final class LogStore: Store {
         guard (try? handle.seek(toOffset: file.offset)) != nil else { return }
         var pending = Data()
         func consume(_ data: Data) {
+            if !isAgent { updateChat(&file.chat, from: data) }
             if isCodex {
                 let parsed = parseCodex(data, session: file.session, model: &file.model)
                 file.calls += parsed.calls
@@ -171,6 +175,7 @@ public final class LogStore: Store {
                 cache[url.path] = file
             }
             for call in file.calls { sessions[call.id] = file.session }
+            if file.chat != Chat() { chats[file.session] = file.chat }
             calls += file.calls
             prompts += file.prompts
             if let reading = file.codex, reading.time > (latest?.time ?? .distantPast) { latest = reading }

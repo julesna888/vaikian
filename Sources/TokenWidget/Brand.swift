@@ -1,4 +1,5 @@
 import SwiftUI
+import TokenCore
 
 /// Pezzi con il marchio, usati dal pannello e dalle finestre.
 struct Logo: View {
@@ -55,6 +56,24 @@ struct BetaTag: View {
         Text("BETA").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.accent)
             .padding(.horizontal, 5).padding(.vertical, 1)
             .background(Theme.accent.opacity(0.15), in: Capsule())
+    }
+}
+
+/// Un consiglio per intero: per la chat lunga dice anche progetto e ultima richiesta.
+struct TipText: View {
+    let tip: Tip
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(L(tip.key, tip.arg ?? "")).fixedSize(horizontal: false, vertical: true)
+            if let time = tip.time {
+                let when = L("tip.when", time.formatted(date: .omitted, time: .shortened))
+                Text([tip.folder.map { L("tip.folder", $0) }, when].compactMap { $0 }.joined(separator: " · "))
+                    .font(.caption).foregroundStyle(.secondary)
+                if let last = tip.last {
+                    Text("«\(last)»").font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                }
+            }
+        }
     }
 }
 

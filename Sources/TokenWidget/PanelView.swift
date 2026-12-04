@@ -50,9 +50,8 @@ struct PanelView: View {
             fold(L("section.requests"), count: model.data.top.count, isOpen: $showRequests) { requestList }
             fold(L("section.tips"), count: model.data.tips.filter { $0.key != "tip.ok" }.count, isOpen: $showTips) {
                 ForEach(model.data.tips, id: \.self) { tip in
-                    Label(L(tip.key, tip.arg ?? ""), systemImage: tip.key == "tip.ok" ? "checkmark.circle" : "bolt")
+                    Label { TipText(tip: tip) } icon: { Image(systemName: tip.key == "tip.ok" ? "checkmark.circle" : "bolt") }
                         .font(.callout)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Divider()

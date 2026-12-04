@@ -49,6 +49,7 @@
 - **Quick panel:** one card per tool, with when it runs out at your current pace.
 - **Window:** overview, today’s costliest requests, tips, hourly chart, settings.
 - **Tips:** concrete ones, naming the long chat to close.
+- **Performance:** how much processor and memory each open session takes, including what it started.
 - **Yours:** light, dark or system theme; launch at login; language follows your Mac (English or Italian).
 
 <p align="center">
@@ -124,6 +125,7 @@ MIT
 - **Pannello rapido:** una card per strumento, con quando finisce al ritmo attuale.
 - **Finestra:** panoramica, richieste più costose di oggi, consigli, grafico per ora, impostazioni.
 - **Consigli:** concreti, con il nome della chat lunga da chiudere.
+- **Prestazioni:** quanto processore e memoria prende ogni sessione aperta, compreso ciò che ha avviato.
 - **Su misura:** tema chiaro, scuro o di sistema; avvio all’accesso; la lingua segue il Mac (italiano o inglese).
 
 <p align="center">

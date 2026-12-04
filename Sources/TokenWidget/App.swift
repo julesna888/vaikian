@@ -22,6 +22,7 @@ struct Snapshot {
     var requests: [Request] = []
     var top: [Request] { Array(requests.prefix(5)) }
     var tips: [Tip] = []
+    var chats: [String: Chat] = [:]
 }
 
 actor Reader {
@@ -39,6 +40,7 @@ actor Reader {
             stores[tool] = store
             let loaded = store.load(since: since)
             all += loaded.calls
+            result.chats.merge((store as? LogStore)?.chats ?? [:]) { $1 }
             prompts += loaded.prompts
             let mine = loaded.calls.map(\.call).filter { $0.time >= midnight }
             result.today[tool] = (mine.reduce(0) { $0 + $1.input + $1.output + $1.cacheWrite + $1.cacheRead }, mine.count)
@@ -50,7 +52,7 @@ actor Reader {
         result.pace = TokenCore.pace(calls, now: now)
         result.hours = hourly(calls, now: now, hours: 24)
         result.requests = Array(today.prefix(50))
-        result.tips = TokenCore.tips(today)
+        result.tips = TokenCore.tips(today, chats: result.chats)
         return result
     }
 }
@@ -58,6 +60,7 @@ actor Reader {
 @MainActor final class Model: ObservableObject {
     @Published var data = Snapshot()
     @Published var page = MainView.Page.overview
+    @Published var impact: [AgentLoad]?
     @Published var limits: [Tool: Limits] = [:]
     @Published var forecasts: [Tool: (session: Forecast, week: Forecast)] = [:]
     @Published var updated: Date?
@@ -85,8 +88,10 @@ actor Reader {
         let now = Date()
         let weights: [Double] = [420_000, 250_000, 120_000, 90_000, 40_000]
         let top = weights.enumerated().map { Request(text: L("demo.\($0.offset + 1)"), time: now, weight: $0.element, calls: []) }
+        var long = Tip("tip.long", L("demo.title"))
+        long.folder = L("demo.folder.1"); long.last = top[0].text; long.time = now
         data = Snapshot(total: 920_000, pace: 1.34, hours: [1, 1, 0, 0, 0, 0, 1, 2, 3, 5, 8, 8, 6, 5, 7, 11, 16, 13, 9, 7, 4, 3, 2, 3], requests: top,
-                        tips: [Tip("tip.long", top[0].text), Tip("tip.split")])
+                        tips: [long, Tip("tip.split")])
         for tool in Tool.allCases { data.today[tool] = (1_240_000, 38) }
         func demo(_ session: Int, _ week: Int) -> Limits {
             Limits(session: Limit(percent: session, reset: "", resetDate: now.addingTimeInterval(2 * 3600)),
@@ -95,6 +100,8 @@ actor Reader {
         limits = [.claude: demo(42, 18), .codex: demo(78, 61), .antigravity: demo(93, 40)]
         forecasts = [.claude: (.safe, .safe), .codex: (.safe, .safe), .antigravity: (.endsAt(now.addingTimeInterval(1800)), .safe)]
         fetched = Set(Tool.allCases)
+        impact = [AgentLoad(id: 1, tool: "claude", cpu: 18, memory: 1_100_000_000, processes: 6, folder: L("demo.folder.1")),
+                  AgentLoad(id: 2, tool: "codex", cpu: 4, memory: 420_000_000, processes: 2, folder: L("demo.folder.2"))]
         updated = now
     }
 

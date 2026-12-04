@@ -64,18 +64,26 @@ public func cleanPrompt(_ text: String, limit: Int = 60) -> String {
 public struct Tip: Hashable {
     public let key: String
     public let arg: String?
+    /// Per la chat lunga: progetto, ultima richiesta e quando.
+    public var folder: String?
+    public var last: String?
+    public var time: Date?
     public init(_ key: String, _ arg: String? = nil) { self.key = key; self.arg = arg }
 }
 
-public func tips(_ today: [Request]) -> [Tip] {
+public func tips(_ today: [Request], chats: [String: Chat] = [:]) -> [Tip] {
     let calls = today.flatMap(\.calls)
     let total = calls.reduce(0) { $0 + $1.weight }
     let agents = calls.filter(\.isAgent).reduce(0) { $0 + $1.weight }
     let sum = today.reduce(0) { $0 + $1.weight }
     var result: [Tip] = []
-    // La chat lunga si riconosce dall'ultima richiesta fatta in quella chat.
+    // La chat lunga si riconosce dal titolo; se manca, dall'ultima richiesta.
     if let long = today.filter({ $0.calls.contains { $0.cacheRead > 150_000 } }).max(by: { $0.time < $1.time }) {
-        result.append(Tip("tip.long", cleanPrompt(long.text, limit: 35)))
+        let chat = chats[long.session]
+        let said = cleanPrompt(long.text, limit: 90)
+        var tip = Tip("tip.long", chat?.title ?? cleanPrompt(long.text, limit: 35))
+        tip.folder = chat?.folder; tip.last = said.isEmpty ? nil : said; tip.time = long.time
+        result.append(tip)
     }
     if agents > 0.3 * total { result.append(Tip("tip.agents")) }
     if today.contains(where: { r in

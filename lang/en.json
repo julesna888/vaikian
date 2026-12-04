@@ -92,5 +92,22 @@
   "set.folders": "Where it reads from",
   "open.app": "Open VAIKIAN…",
   "page.settings": "Settings",
-  "page.settings.text": "Make VAIKIAN yours."
+  "page.settings.text": "Make VAIKIAN yours.",
+  "page.impact": "Performance",
+  "page.impact.text": "How much your open assistants weigh on your Mac right now.",
+  "impact.none": "No assistant is running right now.",
+  "impact.light": "Light impact",
+  "impact.medium": "Medium impact",
+  "impact.heavy": "Your Mac is working hard",
+  "impact.cpu": "Processor",
+  "impact.cpu.text": "of the Mac’s total power",
+  "impact.memory": "Memory",
+  "impact.memory.text": "{0} of {1}",
+  "impact.processes": "{0} · processes: {1}",
+  "impact.note": "Each row adds up the session and what it started. Memory is an estimate. Refreshes every 3 seconds.",
+  "demo.folder.1": "shop-website",
+  "demo.folder.2": "recipe-app",
+  "tip.folder": "project {0}",
+  "tip.when": "last request at {0}",
+  "demo.title": "Shop website"
 }

@@ -92,5 +92,22 @@
   "set.folders": "Da dove legge",
   "open.app": "Apri VAIKIAN…",
   "page.settings": "Impostazioni",
-  "page.settings.text": "Come vuoi VAIKIAN."
+  "page.settings.text": "Come vuoi VAIKIAN.",
+  "page.impact": "Prestazioni",
+  "page.impact.text": "Quanto pesano adesso sul tuo Mac gli assistenti aperti.",
+  "impact.none": "Nessun assistente in esecuzione adesso.",
+  "impact.light": "Impatto leggero",
+  "impact.medium": "Impatto medio",
+  "impact.heavy": "Il Mac è sotto sforzo",
+  "impact.cpu": "Processore",
+  "impact.cpu.text": "di tutta la potenza del Mac",
+  "impact.memory": "Memoria",
+  "impact.memory.text": "{0} di {1}",
+  "impact.processes": "{0} · processi: {1}",
+  "impact.note": "Ogni riga somma la sessione e ciò che ha avviato. La memoria è una stima. Si aggiorna ogni 3 secondi.",
+  "demo.folder.1": "sito-negozio",
+  "demo.folder.2": "app-ricette",
+  "tip.folder": "progetto {0}",
+  "tip.when": "ultima richiesta alle {0}",
+  "demo.title": "Sito del negozio"
 }
