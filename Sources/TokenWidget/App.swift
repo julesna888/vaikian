@@ -2,7 +2,16 @@ import SwiftUI
 import ServiceManagement
 import TokenCore
 
+/// Limiti di uno strumento con le due previsioni.
+struct Usage {
+    let name: String
+    let limits: Limits
+    let session: Forecast
+    let week: Forecast
+}
+
 struct Snapshot {
+    var codex: Limits?
     var total: Double = 0
     var pace: Double?
     var hours: [Double] = []
@@ -11,14 +20,18 @@ struct Snapshot {
 }
 
 actor Reader {
-    private let store = LogStore(root: URL(fileURLWithPath: NSHomeDirectory() + "/.claude/projects"))
+    private let claude = LogStore(root: URL(fileURLWithPath: NSHomeDirectory() + "/.claude/projects"))
+    private let codex = LogStore(root: URL(fileURLWithPath:
+        (ProcessInfo.processInfo.environment["CODEX_HOME"] ?? NSHomeDirectory() + "/.codex") + "/sessions"), isCodex: true)
 
     func snapshot(now: Date) -> Snapshot {
-        let loaded = store.load(since: now.addingTimeInterval(-15 * 86_400))
+        let since = now.addingTimeInterval(-15 * 86_400)
+        let a = claude.load(since: since), b = codex.load(since: since)
+        let loaded = (calls: a.calls + b.calls, prompts: a.prompts + b.prompts)
         let calls = loaded.calls.map(\.call)
         let midnight = Calendar.current.startOfDay(for: now)
         let today = requests(calls: loaded.calls.filter { $0.call.time >= midnight }, prompts: loaded.prompts)
-        return Snapshot(total: today.reduce(0) { $0 + $1.weight }, pace: TokenCore.pace(calls, now: now),
+        return Snapshot(codex: codex.codexLimits(now: now), total: today.reduce(0) { $0 + $1.weight }, pace: TokenCore.pace(calls, now: now),
                         hours: hourly(calls, now: now, hours: 5), top: Array(today.prefix(5)), tips: TokenCore.tips(today))
     }
 }
@@ -30,6 +43,20 @@ actor Reader {
     @Published var weekForecast: Forecast = .measuring
     @Published var updated: Date?
     private let reader = Reader()
+    @Published var codexSessionForecast: Forecast = .measuring
+    @Published var codexWeekForecast: Forecast = .measuring
+    private var codexSessionReadings: [(Date, Int)] = []
+    private var codexWeekReadings: [(Date, Int)] = []
+
+    /// Gli strumenti con limiti noti. Il primo va in alto e nella barra.
+    var tools: [Usage] {
+        var list: [Usage] = []
+        if let limits { list.append(Usage(name: "Claude", limits: limits, session: sessionForecast, week: weekForecast)) }
+        if let codex = data.codex {
+            list.append(Usage(name: "Codex", limits: codex, session: codexSessionForecast, week: codexWeekForecast))
+        }
+        return list
+    }
 
     /// Dati finti per le immagini pubbliche: niente chat vere.
     func loadDemo() {
@@ -38,6 +65,9 @@ actor Reader {
         let top = weights.enumerated().map { Request(text: L("demo.\($0.offset + 1)"), time: now, weight: $0.element, calls: []) }
         data = Snapshot(total: 920_000, pace: 1.3, hours: [3, 5, 2, 6, 4], top: top,
                         tips: [Tip("tip.long", top[0].text), Tip("tip.split")])
+        data.codex = Limits(session: Limit(percent: 27, reset: "", resetDate: now.addingTimeInterval(3 * 3600)),
+                            week: Limit(percent: 61, reset: "", resetDate: now.addingTimeInterval(4 * 86_400)))
+        codexSessionForecast = .safe
         limits = Limits(session: Limit(percent: 42, reset: "", resetDate: now.addingTimeInterval(2 * 3600)),
                         week: Limit(percent: 18, reset: "", resetDate: now.addingTimeInterval(3 * 86_400)))
         sessionForecast = .safe
@@ -62,6 +92,8 @@ actor Reader {
 
     func readChats() async {
         data = await reader.snapshot(now: Date())
+        codexSessionForecast = track(data.codex?.session, in: &codexSessionReadings)
+        codexWeekForecast = track(data.codex?.week, in: &codexWeekReadings)
         updated = Date()
     }
 
@@ -221,8 +253,9 @@ struct BarLabel: View {
     var body: some View {
         let kind = BarChoice(rawValue: choice) ?? .session
         var color = Speed(model.data.pace).color
-        if case .endsAt = model.sessionForecast { color = .red }
-        let limit = kind == .week ? model.limits?.week : model.limits?.session
+        let main = model.tools.first
+        if case .endsAt = main?.session { color = .red }
+        let limit = kind == .week ? main?.limits.week : (main?.limits.session ?? main?.limits.week)
         let level: Double? = kind == .pace ? model.data.pace.map { $0 / 3 } : limit.map { Double($0.percent) / 100 }
         let text: String? = switch language.isEmpty ? .iconOnly : kind {
         case .iconOnly: nil

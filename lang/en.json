@@ -1,11 +1,10 @@
 {
   "choose.title": "Scegli la lingua · Choose your language",
-  "section.week": "Week",
   "section.requests": "Today's requests",
   "section.tips": "Do this now",
-  "limit.unavailable": "Limit unavailable: Claude Code must be installed and signed in (see README)",
-  "limits.error": "Can't read them. Install Claude Code and sign in (see README).",
-  "forecast.measuring": "Measuring your 5-hour window…",
+  "limit.unavailable": "Limit unavailable: Claude Code or Codex must be signed in (see README)",
+  "limits.error": "No limits found. Sign in to Claude Code, or use Codex at least once.",
+  "forecast.measuring": "Measuring your pace…",
   "forecast.safe": "At this pace you'll reach the reset with no problem",
   "forecast.ends": "At this pace the 5 hours run out {0}",
   "pace.none": "Pace: no data yet",
@@ -46,5 +45,8 @@
   "appearance.system": "System",
   "appearance.light": "Light",
   "appearance.dark": "Dark",
-  "menu.login": "Launch at login"
+  "menu.login": "Launch at login",
+  "limit.session": "5-hour limit",
+  "used.week": "of the weekly limit used",
+  "forecast.ends.week": "At this pace the week runs out {0}"
 }

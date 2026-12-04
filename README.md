@@ -15,7 +15,7 @@
 <a id="english"></a>
 ## English
 
-> Claude Code usage monitor for the Mac menu bar: your pace, your limits, your costliest requests. Free and open source.
+> Claude Code and OpenAI Codex usage monitor for the Mac menu bar: your pace, your limits, your costliest requests. Free and open source.
 
 ### Download
 
@@ -37,6 +37,7 @@ Or build it yourself: `git clone https://github.com/julesna888/vaikian && cd vai
 - **Today's requests:** the most expensive ones, as a percentage of the total.
 - **Do this now:** concrete tips, naming the long chat to close.
 - **Language:** pick Italian or English on first launch (change it later in Settings). Strings live in `lang/*.json`.
+- **Claude + Codex together:** if you use both, you see both limits and one merged list of requests. Codex limits come from its local logs, so they refresh when you use Codex. Antigravity is not supported yet: it has no documented local usage data.
 - **Launch at login:** turn it on from the gear menu (move the app to Applications first).
 - **Menu bar:** choose what to show (5-hour limit, weekly limit, pace, or icon only) from "Settings" in the panel.
 
@@ -87,7 +88,7 @@ MIT
 <a id="italiano"></a>
 ## Italiano
 
-> Monitor dei consumi di Claude Code nella barra del Mac: il tuo ritmo, i tuoi limiti, le richieste più costose. Gratis e open source.
+> Monitor dei consumi di Claude Code e OpenAI Codex nella barra del Mac: il tuo ritmo, i tuoi limiti, le richieste più costose. Gratis e open source.
 
 ### Scarica
 
@@ -108,6 +109,7 @@ Oppure compila da solo: `git clone https://github.com/julesna888/vaikian && cd v
 - **Limiti:** legge da solo il limite delle 5 ore e della settimana e stima quando finiscono.
 - **Richieste di oggi:** le più costose, in percentuale sul totale.
 - **Lingua:** al primo avvio scegli italiano o inglese (si cambia da Impostazioni). Le frasi stanno in `lang/*.json`: per aggiungere una lingua copia `lang/en.json`, traducilo e aggiungi la lingua in `Sources/TokenWidget/Lang.swift`.
+- **Claude + Codex insieme:** se li usi entrambi vedi i due limiti e un'unica lista di richieste. I limiti di Codex vengono dai suoi file locali: si aggiornano quando usi Codex. Antigravity non è ancora supportato: non ha dati locali documentati.
 - **Avvio all'accesso:** si attiva dall'ingranaggio (prima sposta l'app in Applicazioni).
 - **Barra del Mac:** scegli tu cosa mostrare (limite 5 ore, limite settimana, ritmo o solo icona) da "Impostazioni" nel pannello.
 - **Fai subito:** consigli concreti, con il nome della chat lunga da chiudere.

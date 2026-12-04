@@ -6,6 +6,7 @@ public struct Call {
     public let model: String
     public let isAgent: Bool
     public let input, output, cacheWrite, cacheRead: Int
+    public var isCodex = false
     public var weight: Double {
         Double(input) + 5 * Double(output) + 1.25 * Double(cacheWrite) + 0.1 * Double(cacheRead)
     }
@@ -22,7 +23,7 @@ public func parseLog(_ text: String, session: String, isAgent: Bool) -> (calls: 
 }
 
 /// Chiama `body` per ogni riga non vuota, lavorando sui byte: dividere il testo per caratteri è troppo lento.
-private func forEachLine(_ data: Data, _ body: (Data) -> Void) {
+func forEachLine(_ data: Data, _ body: (Data) -> Void) {
     // I risultati degli strumenti sono le righe più grosse e non servono: saltati senza leggerli.
     let skip = Array(#""type":"tool_result""#.utf8)
     data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
@@ -89,12 +90,23 @@ public final class LogStore {
         var calls: [Call] = []
         var prompts: [Prompt] = []
         var session = ""
+        var model = ""
+        var codex: CodexReading?
     }
 
     private let root: URL
     private var cache: [String: File] = [:]
 
-    public init(root: URL) { self.root = root }
+    private let isCodex: Bool
+    private var latest: CodexReading?
+
+    public init(root: URL, isCodex: Bool = false) {
+        self.root = root
+        self.isCodex = isCodex
+    }
+
+    /// Limiti scritti da Codex nelle sue chat: vale la lettura più recente.
+    public func codexLimits(now: Date) -> Limits? { latest?.limits(now: now) }
 
     /// Le chat crescono solo in coda: legge a blocchi e solo le righe aggiunte dall'ultima volta.
     private func read(_ url: URL, into file: inout File, isAgent: Bool) {
@@ -105,9 +117,16 @@ public final class LogStore {
         guard (try? handle.seek(toOffset: file.offset)) != nil else { return }
         var pending = Data()
         func consume(_ data: Data) {
-            let parsed = parseLog(data, session: file.session, isAgent: isAgent)
-            file.calls += parsed.calls
-            file.prompts += parsed.prompts
+            if isCodex {
+                let parsed = parseCodex(data, session: file.session, model: &file.model)
+                file.calls += parsed.calls
+                file.prompts += parsed.prompts
+                file.codex = parsed.reading ?? file.codex
+            } else {
+                let parsed = parseLog(data, session: file.session, isAgent: isAgent)
+                file.calls += parsed.calls
+                file.prompts += parsed.prompts
+            }
             file.offset += UInt64(data.count)
         }
         var more = true
@@ -148,6 +167,7 @@ public final class LogStore {
             for call in file.calls { sessions[call.id] = file.session }
             calls += file.calls
             prompts += file.prompts
+            if let reading = file.codex, reading.time > (latest?.time ?? .distantPast) { latest = reading }
         }
         return (dedup(calls).map { (sessions[$0.id] ?? "", $0) }, prompts)
     }

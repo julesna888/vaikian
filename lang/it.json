@@ -1,11 +1,10 @@
 {
   "choose.title": "Scegli la lingua · Choose your language",
-  "section.week": "Settimana",
   "section.requests": "Richieste di oggi",
   "section.tips": "Fai subito",
-  "limit.unavailable": "Limite non disponibile: serve Claude Code installato e con accesso (vedi README)",
-  "limits.error": "Non riesco a leggerli. Installa Claude Code e fai l'accesso (vedi README).",
-  "forecast.measuring": "Sto misurando le 5 ore…",
+  "limit.unavailable": "Limite non disponibile: serve Claude Code o Codex con accesso (vedi README)",
+  "limits.error": "Nessun limite trovato. Accedi a Claude Code, oppure usa Codex almeno una volta.",
+  "forecast.measuring": "Sto misurando il ritmo…",
   "forecast.safe": "Al ritmo attuale arrivi al reset senza problemi",
   "forecast.ends": "A questo ritmo le 5 ore finiscono {0}",
   "pace.none": "Ritmo: ancora nessun dato",
@@ -46,5 +45,8 @@
   "appearance.system": "Sistema",
   "appearance.light": "Chiaro",
   "appearance.dark": "Scuro",
-  "menu.login": "Avvia all'accesso"
+  "menu.login": "Avvia all'accesso",
+  "limit.session": "Limite 5 ore",
+  "used.week": "del limite settimanale usato",
+  "forecast.ends.week": "A questo ritmo la settimana finisce {0}"
 }

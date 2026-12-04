@@ -36,7 +36,7 @@ struct PanelView: View {
         let speed = Speed(model.data.pace)
         VStack(alignment: .leading, spacing: 14) {
             header(speed)
-            section(L("section.week")) { limits }
+            limitSections
             section(L("section.requests")) { requestList }
             section(L("section.tips")) {
                 ForEach(model.data.tips, id: \.self) { tip in
@@ -56,25 +56,27 @@ struct PanelView: View {
 
     /// La risposta che conta: finisco il limite, e quando?
     private var answer: (text: String, danger: Bool) {
-        guard model.limits?.session != nil else {
-            return (L("limit.unavailable"), false)
-        }
-        switch model.sessionForecast {
+        guard let main = model.tools.first else { return (L("limit.unavailable"), false) }
+        let weekly = main.limits.session == nil
+        switch weekly ? main.week : main.session {
         case .measuring: return (L("forecast.measuring"), false)
         case .safe: return (L("forecast.safe"), false)
-        case .endsAt(let date): return (L("forecast.ends", when(date)), true)
+        case .endsAt(let date): return (L(weekly ? "forecast.ends.week" : "forecast.ends", when(date)), true)
         }
     }
 
     private func header(_ speed: Speed) -> some View {
         let answer = answer
         let tint = answer.danger ? Color.red : speed.color
-        let used = model.limits?.session?.percent
+        let main = model.tools.first
+        let used = (main?.limits.session ?? main?.limits.week)?.percent
+        let label = L(main?.limits.session == nil ? "used.week" : "used.label")
         return VStack(alignment: .leading, spacing: 8) {
             if let used {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text("\(used)%").font(.system(size: 36, weight: .bold, design: .rounded)).monospacedDigit()
-                    Text(L("used.label")).font(.subheadline).foregroundStyle(.secondary)
+                    Text("\(main?.name ?? "") · \(label)").font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 bar(Double(used) / 100, tint, height: 8)
             }
@@ -102,12 +104,20 @@ struct PanelView: View {
 
     // MARK: limiti
 
-    @ViewBuilder private var limits: some View {
-        if let limits = model.limits {
-            if let l = limits.week { limitRow(L("limit.week"), l, model.weekForecast) }
-        } else {
-            Text(L("limits.error"))
-                .font(.callout).foregroundStyle(.secondary)
+    /// Sotto l'intestazione: la settimana del primo strumento, poi tutti i limiti degli altri.
+    @ViewBuilder private var limitSections: some View {
+        if model.tools.isEmpty {
+            Text(L("limits.error")).font(.callout).foregroundStyle(.secondary)
+        }
+        ForEach(Array(model.tools.enumerated()), id: \.element.name) { index, tool in
+            let showSession = index > 0 && tool.limits.session != nil
+            let showWeek = tool.limits.week != nil && (index > 0 || tool.limits.session != nil)
+            if showSession || showWeek {
+                section(tool.name) {
+                    if showSession, let l = tool.limits.session { limitRow(L("limit.session"), l, tool.session) }
+                    if showWeek, let l = tool.limits.week { limitRow(L("limit.week"), l, tool.week) }
+                }
+            }
         }
     }
 
@@ -140,6 +150,7 @@ struct PanelView: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
                     Text(text).lineLimit(1)
+                    if request.calls.first?.isCodex == true { Text("Codex").font(.caption2).foregroundStyle(.secondary) }
                     Spacer()
                     Text("\(Int((share * 100).rounded()))%").monospacedDigit().foregroundStyle(.secondary)
                 }
