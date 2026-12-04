@@ -2,12 +2,13 @@ import SwiftUI
 import ServiceManagement
 import TokenCore
 
-/// Limiti di uno strumento con le due previsioni.
+/// Limiti di uno strumento acceso, con le due previsioni. `ready` = almeno una lettura fatta.
 struct Usage {
-    let name: String
-    let limits: Limits
+    let tool: Tool
+    let limits: Limits?
     let session: Forecast
     let week: Forecast
+    let ready: Bool
 }
 
 struct Snapshot {
@@ -20,18 +21,24 @@ struct Snapshot {
 }
 
 actor Reader {
-    private let claude = LogStore(root: URL(fileURLWithPath: NSHomeDirectory() + "/.claude/projects"))
-    private let codex = LogStore(root: URL(fileURLWithPath:
-        (ProcessInfo.processInfo.environment["CODEX_HOME"] ?? NSHomeDirectory() + "/.codex") + "/sessions"), isCodex: true)
+    private let claude = LogStore(root: Tool.claude.folder)
+    private let codex = LogStore(root: Tool.codex.folder, isCodex: true)
 
-    func snapshot(now: Date) -> Snapshot {
+    /// Legge solo gli strumenti accesi.
+    func snapshot(now: Date, tools: [Tool]) -> Snapshot {
         let since = now.addingTimeInterval(-15 * 86_400)
-        let a = claude.load(since: since), b = codex.load(since: since)
-        let loaded = (calls: a.calls + b.calls, prompts: a.prompts + b.prompts)
-        let calls = loaded.calls.map(\.call)
+        var all: [(session: String, call: Call)] = []
+        var prompts: [Prompt] = []
+        for tool in tools {
+            let loaded = (tool == .claude ? claude : codex).load(since: since)
+            all += loaded.calls
+            prompts += loaded.prompts
+        }
+        let calls = all.map(\.call)
         let midnight = Calendar.current.startOfDay(for: now)
-        let today = requests(calls: loaded.calls.filter { $0.call.time >= midnight }, prompts: loaded.prompts)
-        return Snapshot(codex: codex.codexLimits(now: now), total: today.reduce(0) { $0 + $1.weight }, pace: TokenCore.pace(calls, now: now),
+        let today = requests(calls: all.filter { $0.call.time >= midnight }, prompts: prompts)
+        return Snapshot(codex: tools.contains(.codex) ? codex.codexLimits(now: now) : nil,
+                        total: today.reduce(0) { $0 + $1.weight }, pace: TokenCore.pace(calls, now: now),
                         hours: hourly(calls, now: now, hours: 5), top: Array(today.prefix(5)), tips: TokenCore.tips(today))
     }
 }
@@ -42,20 +49,26 @@ actor Reader {
     @Published var sessionForecast: Forecast = .measuring
     @Published var weekForecast: Forecast = .measuring
     @Published var updated: Date?
+    @Published private var claudeRead = false
     private let reader = Reader()
     @Published var codexSessionForecast: Forecast = .measuring
     @Published var codexWeekForecast: Forecast = .measuring
     private var codexSessionReadings: [(Date, Int)] = []
     private var codexWeekReadings: [(Date, Int)] = []
 
-    /// Gli strumenti con limiti noti. Il primo va in alto e nella barra.
+    /// Gli strumenti scelti dall'utente, in ordine.
     var tools: [Usage] {
-        var list: [Usage] = []
-        if let limits { list.append(Usage(name: "Claude", limits: limits, session: sessionForecast, week: weekForecast)) }
-        if let codex = data.codex {
-            list.append(Usage(name: "Codex", limits: codex, session: codexSessionForecast, week: codexWeekForecast))
+        Tool.enabled.map { tool in
+            switch tool {
+            case .claude: Usage(tool: tool, limits: limits, session: sessionForecast, week: weekForecast, ready: claudeRead)
+            case .codex: Usage(tool: tool, limits: data.codex, session: codexSessionForecast, week: codexWeekForecast, ready: updated != nil)
+            }
         }
-        return list
+    }
+
+    func refresh() async {
+        await readChats()
+        await readLimits()
     }
 
     /// Dati finti per le immagini pubbliche: niente chat vere.
@@ -71,6 +84,7 @@ actor Reader {
         limits = Limits(session: Limit(percent: 42, reset: "", resetDate: now.addingTimeInterval(2 * 3600)),
                         week: Limit(percent: 18, reset: "", resetDate: now.addingTimeInterval(3 * 86_400)))
         sessionForecast = .safe
+        claudeRead = true
         updated = now
     }
     private var sessionReadings: [(Date, Int)] = []
@@ -91,14 +105,16 @@ actor Reader {
     }
 
     func readChats() async {
-        data = await reader.snapshot(now: Date())
+        data = await reader.snapshot(now: Date(), tools: Tool.enabled)
         codexSessionForecast = track(data.codex?.session, in: &codexSessionReadings)
         codexWeekForecast = track(data.codex?.week, in: &codexWeekReadings)
         updated = Date()
     }
 
     func readLimits() async {
+        guard Tool.enabled.contains(.claude) else { limits = nil; return }
         let new = await fetchUsage()
+        claudeRead = true
         limits = new
         sessionForecast = track(new?.session, in: &sessionReadings)
         weekForecast = track(new?.week, in: &weekReadings)
@@ -126,9 +142,6 @@ enum Speed {
         case .fast: "gauge.with.dots.needle.100percent"
         case .unknown: "gauge.with.dots.needle.0percent"
         }
-    }
-    var dot: String {
-        switch self { case .calm: "🟢"; case .steady: "🟡"; case .fast: "🔴"; case .unknown: "⚪️" }
     }
     var color: Color {
         switch self { case .calm: .green; case .steady: .orange; case .fast: .red; case .unknown: .gray }
@@ -170,11 +183,8 @@ func setLaunchAtLogin(_ on: Bool) -> Bool {
 /// Salva il pannello come immagine, chiaro e scuro, per il controllo visivo.
 @MainActor func snapshot(_ model: Model, to folder: String) async {
     let args = CommandLine.arguments
-    var suffix = ""
-    if let i = args.firstIndex(of: "--lang"), args.count > i + 1 {
-        if args[i + 1] == "none" { UserDefaults.standard.removeObject(forKey: Lang.key); suffix = "-scelta" }
-        else { UserDefaults.standard.set(args[i + 1], forKey: Lang.key); suffix = "-" + args[i + 1] }
-    }
+    let screen: Screen = args.contains("--settings") ? .settings : .main
+    let suffix = (Lang.current.map { "-" + $0 } ?? "-scelta") + (screen == .settings ? "-impostazioni" : Tool.enabled.isEmpty ? "-strumenti" : "")
     if args.contains("--demo") {
         model.loadDemo()
     } else {
@@ -182,7 +192,7 @@ func setLaunchAtLogin(_ on: Bool) -> Bool {
         await model.readLimits()
     }
     for (name, appearance) in [("chiaro", NSAppearance.Name.aqua), ("scuro", .darkAqua)] {
-        let view = NSHostingView(rootView: PanelView(model: model).background(Color(nsColor: .windowBackgroundColor)))
+        let view = NSHostingView(rootView: PanelView(model: model, screen: screen).background(Color(nsColor: .windowBackgroundColor)))
         view.appearance = NSAppearance(named: appearance)
         view.frame = NSRect(origin: .zero, size: view.fittingSize)
         let window = NSWindow(contentRect: view.frame, styleMask: .borderless, backing: .buffered, defer: false)
@@ -253,9 +263,11 @@ struct BarLabel: View {
     var body: some View {
         let kind = BarChoice(rawValue: choice) ?? .session
         var color = Speed(model.data.pace).color
-        let main = model.tools.first
+        func pick(_ usage: Usage) -> Limit? { kind == .week ? usage.limits?.week : (usage.limits?.session ?? usage.limits?.week) }
+        // Nella barra va lo strumento più vicino al suo limite.
+        let main = model.tools.max { (pick($0)?.percent ?? -1) < (pick($1)?.percent ?? -1) }
         if case .endsAt = main?.session { color = .red }
-        let limit = kind == .week ? main?.limits.week : (main?.limits.session ?? main?.limits.week)
+        let limit = main.flatMap(pick)
         let level: Double? = kind == .pace ? model.data.pace.map { $0 / 3 } : limit.map { Double($0.percent) / 100 }
         let text: String? = switch language.isEmpty ? .iconOnly : kind {
         case .iconOnly: nil
