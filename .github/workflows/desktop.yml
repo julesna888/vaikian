@@ -33,7 +33,9 @@ jobs:
             desktop/src-tauri/target
           key: ${{ matrix.os }}-cargo-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
       - run: cargo test --locked
-      - run: cargo install tauri-cli --version "^2" --locked
+      # se la cache lo contiene già, reinstallarlo darebbe errore
+      - run: cargo tauri --version || cargo install tauri-cli --version "^2" --locked
+        shell: bash
       - run: cargo tauri build
       - uses: actions/upload-artifact@v4
         with:
