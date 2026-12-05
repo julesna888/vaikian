@@ -1,9 +1,9 @@
 //! Lo stato dell'app (porting di `Model`, `Reader` e `BarLabel` in `App.swift`).
 use crate::core::*;
-use chrono::{DateTime, Duration, Local, TimeZone, Utc};
+use chrono::{DateTime, Datelike, Duration, Local, TimeZone, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 const IT: &str = include_str!("../../../lang/it.json");
 const EN: &str = include_str!("../../../lang/en.json");
@@ -21,6 +21,53 @@ pub fn strings(lang: &str) -> BTreeMap<String, String> {
     out
 }
 
+/// Come contare un modello, scelto dall'utente: "local" (senza limite), "calls", "tokens" o "euro".
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Budget {
+    pub unit: String,
+    /// quanto si può usare in un mese, nell'unità scelta
+    pub limit: f64,
+    /// prezzi in euro per milione di token, servono solo con "euro"
+    pub input_price: f64,
+    pub output_price: f64,
+}
+
+/// Il consumo di un modello dal primo del mese.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Usage {
+    pub calls: i64,
+    pub input: i64,
+    pub output: i64,
+}
+
+impl Usage {
+    /// Consumato, nell'unità del budget.
+    pub fn used(&self, budget: &Budget) -> f64 {
+        match budget.unit.as_str() {
+            "calls" => self.calls as f64,
+            "tokens" => (self.input + self.output) as f64,
+            // ponytail: i token letti dalla cache contano a prezzo pieno; aggiungere un terzo prezzo se serve
+            "euro" => (self.input as f64 * budget.input_price + self.output as f64 * budget.output_price) / 1e6,
+            _ => 0.0,
+        }
+    }
+}
+
+/// Tutti i modelli visti, con il consumo delle chiamate dal momento `start` in poi.
+fn usage<'a>(calls: impl IntoIterator<Item = &'a Call>, start: DateTime<Utc>) -> BTreeMap<String, Usage> {
+    let mut out: BTreeMap<String, Usage> = BTreeMap::new();
+    for call in calls.into_iter().filter(|c| !c.model.is_empty()) {
+        let u = out.entry(call.model.clone()).or_default();
+        if call.time >= start {
+            u.calls += 1;
+            u.input += call.input + call.cache_write + call.cache_read;
+            u.output += call.output;
+        }
+    }
+    out
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -29,11 +76,13 @@ pub struct Settings {
     pub appearance: String,
     /// "both", "session", "week", "pace" o "iconOnly"
     pub bar: String,
+    /// per nome del modello
+    pub budgets: BTreeMap<String, Budget>,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { tools: Vec::new(), appearance: "system".into(), bar: "both".into() }
+        Settings { tools: Vec::new(), appearance: "system".into(), bar: "both".into(), budgets: BTreeMap::new() }
     }
 }
 
@@ -49,6 +98,7 @@ impl Settings {
 #[derive(Default)]
 pub struct Snapshot {
     pub codex: Option<Limits>,
+    pub models: BTreeMap<String, Usage>,
     pub today: HashMap<Tool, (i64, usize)>,
     pub total: f64,
     pub pace: Option<f64>,
@@ -66,9 +116,12 @@ pub struct Reader {
 impl Reader {
     /// Legge solo gli strumenti accesi.
     pub fn snapshot(&mut self, now: DateTime<Utc>, enabled: &[Tool]) -> Snapshot {
-        let since = now - Duration::days(15);
         let day = now.with_timezone(&Local).date_naive().and_hms_opt(0, 0, 0);
         let midnight = day.and_then(|d| Local.from_local_datetime(&d).earliest()).map_or(now - Duration::days(1), |d| d.with_timezone(&Utc));
+        let first = now.with_timezone(&Local).date_naive().with_day(1).and_then(|d| d.and_hms_opt(0, 0, 0));
+        let month = first.and_then(|d| Local.from_local_datetime(&d).earliest()).map_or(now - Duration::days(31), |d| d.with_timezone(&Utc));
+        // 15 giorni per il ritmo, di più se serve ad arrivare al primo del mese
+        let since = month.min(now - Duration::days(15));
         let mut all: Vec<(String, Call)> = Vec::new();
         let mut prompts = Vec::new();
         let mut result = Snapshot::default();
@@ -93,6 +146,7 @@ impl Reader {
         let today = requests(all.iter().filter(|c| c.1.time >= midnight), &prompts);
         result.total = today.iter().map(|r| r.weight).sum();
         result.pace = pace(all.iter().map(|c| &c.1), now);
+        result.models = usage(all.iter().map(|c| &c.1), month);
         result.hours = hourly(all.iter().map(|c| &c.1), now, 24);
         result.tips = tips(&today, &result.chats);
         result.requests = today.into_iter().take(50).collect();
@@ -303,7 +357,18 @@ impl Model {
                 })
             })
             .collect();
+        // i modelli visti nei file e quelli che hanno già un budget
+        let names: BTreeSet<&String> = self.data.models.keys().chain(self.settings.budgets.keys()).collect();
+        let models: Vec<Value> = names
+            .into_iter()
+            .map(|name| {
+                let u = self.data.models.get(name).copied().unwrap_or_default();
+                let used = self.settings.budgets.get(name).map_or(0.0, |b| u.used(b));
+                json!({ "name": name, "calls": u.calls, "output": u.output, "used": used })
+            })
+            .collect();
         json!({
+            "models": models,
             "settings": self.settings, "tools": tools, "pace": self.data.pace, "hours": self.data.hours,
             "requests": requests, "tips": self.data.tips, "updated": self.updated,
         })
@@ -326,8 +391,8 @@ impl Model {
             week: Some(Limit { percent: week, reset: String::new(), reset_date: Some(now + Duration::days(3)) }),
         };
         Model {
-            settings: Settings { tools: vec![Tool::Claude, Tool::Codex, Tool::Antigravity, Tool::Gemini], ..Default::default() },
-            data: Snapshot { total: 920_000.0, pace: Some(1.34), hours, requests: top, tips: vec![long, Tip::new("tip.split")], today: Tool::ALL.iter().map(|&t| (t, (1_240_000, 38))).collect(), ..Default::default() },
+            settings: Settings { tools: vec![Tool::Claude, Tool::Codex, Tool::Antigravity, Tool::Gemini], budgets: BTreeMap::from([("qwen3-coder".into(), Budget { unit: "local".into(), ..Default::default() }), ("deepseek-chat".into(), Budget { unit: "calls".into(), limit: 100.0, ..Default::default() })]), ..Default::default() },
+            data: Snapshot { models: BTreeMap::from([("qwen3-coder".into(), Usage { calls: 214, input: 5_400_000, output: 1_200_000 }), ("deepseek-chat".into(), Usage { calls: 38, input: 610_000, output: 90_000 })]), total: 920_000.0, pace: Some(1.34), hours, requests: top, tips: vec![long, Tip::new("tip.split")], today: Tool::ALL.iter().map(|&t| (t, (1_240_000, 38))).collect(), ..Default::default() },
             limits: HashMap::from([(Tool::Claude, limits(42, 18)), (Tool::Codex, limits(78, 61)), (Tool::Antigravity, limits(93, 40))]),
             forecasts: HashMap::from([
                 (Tool::Claude, (Forecast::Safe, Forecast::Safe)),
@@ -415,5 +480,19 @@ mod tests {
         let s: Settings = serde_json::from_str(r#"{"tools":["codex","claude","codex"]}"#).unwrap();
         let s = s.tidy();
         assert_eq!((s.tools, s.bar.as_str()), (vec![Tool::Claude, Tool::Codex], "both"));
+    }
+
+    #[test]
+    fn budgets_count_this_month_in_the_chosen_unit() {
+        let now = Utc::now();
+        let call = |model: &str, days: i64| Call { id: String::new(), time: now - Duration::days(days), model: model.into(), is_agent: false, input: 600_000, output: 500_000, cache_write: 100_000, cache_read: 300_000, source: "qwen" };
+        let calls = [call("deepseek", 0), call("deepseek", 0), call("deepseek", 40), call("old", 40), call("", 0)];
+        let seen = usage(&calls, now - Duration::days(1));
+        assert_eq!(seen.keys().collect::<Vec<_>>(), ["deepseek", "old"]);
+        assert_eq!(seen["old"], Usage::default());
+        let used = |unit: &str| seen["deepseek"].used(&Budget { unit: unit.into(), limit: 10.0, input_price: 1.0, output_price: 2.0 });
+        assert_eq!((used("calls"), used("tokens"), used("euro"), used("local")), (2.0, 3_000_000.0, 4.0, 0.0));
+        // le impostazioni salvate prima dei budget si leggono ancora
+        assert!(serde_json::from_str::<Settings>(r#"{"bar":"week"}"#).unwrap().budgets.is_empty());
     }
 }

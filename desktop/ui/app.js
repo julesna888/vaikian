@@ -100,6 +100,49 @@ function save(change) {
   render();
 }
 
+// ---------- budget per modello ----------
+
+const budgetOf = name => state.settings.budgets[name];
+const amount = (n, unit) => unit === "euro" ? new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(n) : compact(n);
+
+function modelRow(m) {
+  const b = budgetOf(m.name);
+  if (b.unit === "local") return div("col tight", div("row", span("grow cut", m.name), span("bold num", compact(m.output))), div("small dim", t("model.generated")));
+  // senza budget, o senza prezzi con gli euro, non si può dire quanto resta
+  const missing = !(b.limit > 0) ? "model.nolimit" : b.unit === "euro" && !(b.input_price > 0 || b.output_price > 0) ? "model.noprice" : null;
+  if (missing) return div("col tight", div("cut", m.name), div("small dim", t(missing)));
+  const left = Math.max(0, b.limit - m.used);
+  return div("col tight", div("cut", m.name), div("bold num", t(`model.left.${b.unit}`, amount(left, b.unit), amount(b.limit, b.unit))),
+    meter(left / b.limit, level(m.used / b.limit * 100), "thin"), div("small dim", t("model.reset")));
+}
+
+function modelBars() {
+  return [["local", true], ["cloud", false]].map(([kind, local]) => {
+    const mine = state.models.filter(m => budgetOf(m.name) && (budgetOf(m.name).unit === "local") === local);
+    return mine.length > 0 && div("panel col", div("bold", t(`model.${kind}`)), mine.map(modelRow));
+  }).filter(Boolean);
+}
+
+function modelSetting(m) {
+  const b = budgetOf(m.name);
+  const set = change => {
+    const budgets = { ...state.settings.budgets };
+    const next = { unit: "", limit: 0, input_price: 0, output_price: 0, ...b, ...change };
+    // cambiando unità il vecchio numero non ha più senso
+    if (change.unit !== undefined) next.limit = 0;
+    if (next.unit) budgets[m.name] = next; else delete budgets[m.name];
+    save({ budgets });
+  };
+  const number = (key, label) => h("label", { class: "row" }, span("grow", label),
+    h("input", { type: "number", min: 0, step: "any", "data-k": `${key}-${m.name}`, value: b[key] || "", onchange: e => set({ [key]: Math.max(0, +e.target.value || 0) }) }));
+  return div("panel col",
+    div("cut bold", m.name),
+    h("select", { "data-k": `unit-${m.name}`, "aria-label": m.name, onchange: e => set({ unit: e.target.value }) },
+      ["", "local", "calls", "tokens", "euro"].map(u => h("option", { value: u, selected: (b?.unit ?? "") === u }, t(`model.unit.${u || "none"}`)))),
+    b && b.unit !== "local" && number("limit", t(`model.limit.${b.unit}`)),
+    b?.unit === "euro" && [number("input_price", t("model.price.in")), number("output_price", t("model.price.out"))]);
+}
+
 // ---------- pannello rapido ----------
 
 function card(tool) {
@@ -157,6 +200,7 @@ function quickPanel() {
   const tips = state.tips.length ? state.tips : [{ key: "tip.ok" }];
   return [
     div(`cards ${enabled().length > 5 ? "scroll" : ""}`, enabled().map(card)),
+    ...modelBars(),
     div("row small dim", icon("gauge", 14), span("grow", pace)),
     h("hr"),
     fold("showRequests", t("section.requests"), Math.min(5, state.requests.length), quickRequests),
@@ -205,6 +249,7 @@ function overview() {
   const step = ui.range === 24 ? 4 : 1;
   return [
     div("grid", enabled().map(toolCard)),
+    ...modelBars(),
     div("panel stats",
       column(t("stat.pace"), "gauge", h("div", { class: "mid num", style: { color: `var(${speed(state.pace)})` } }, change), div("dim", t(state.pace === null ? "pace.none" : "stat.pace.text"))),
       h("div", { title: top?.long ?? "" }, column(t("stat.cost"), "activity", top ? [div("row base", span("mid num", percent(top.share)), span("", t("stat.cost.unit"))), div("dim", t("stat.cost.time", clock(top.time)))] : div("dim", t("empty.requests")))),
@@ -267,6 +312,9 @@ function settings() {
         toggle(tool.id, on, e => save({ tools: e.target.checked ? [...s.tools, tool.id] : s.tools.filter(x => x !== tool.id) }), on && s.tools.length === 1)); // almeno uno resta acceso
     }),
     div("small dim", t("tools.note")),
+    h("h2", {}, t("model.title")),
+    state.models.length ? state.models.map(modelSetting) : div("dim", t("model.empty")),
+    div("small dim", t("model.note")),
     heading("advanced"),
     div("panel col", div("bold", t("set.folders")), enabled().map(tool => div("col tight", div("", tool.name), h("code", { class: "dim" }, tool.folder), tool.id === "antigravity" && info.os === "windows" && div("small dim", t("antigravity.windows"))))),
     heading("info"),
@@ -348,7 +396,7 @@ async function start() {
   ui.page = info.page ?? "overview";
   document.documentElement.lang = lang;
   document.body.classList.toggle("panel-window", isPanel);
-  await listen("state", e => { state = e.payload; render(); });
+  await listen("state", e => { state = e.payload; if (document.activeElement?.type !== "number") render(); }); // non cancellare ciò che si sta scrivendo
   await listen("page", e => { if (!isPanel) go(e.payload); });
   dark.addEventListener("change", render);
   addEventListener("keydown", e => {

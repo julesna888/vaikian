@@ -19,6 +19,11 @@ cd desktop/src-tauri && cargo tauri build
   Le icone nuove possono finire nel riquadro nascosto della barra: vanno trascinate fuori.
 - **Linux:** logo con le percentuali accanto. Il pannello si apre dal menu. GNOME richiede AppIndicator.
 
+## Budget per modello
+
+Nelle impostazioni ogni modello può essere **locale** (mostra i token generati) o avere un budget mensile in
+chiamate, token o euro. Lo scrive l'utente: è una stima dalle chat, non il saldo del fornitore. Solo Windows e Linux.
+
 ## Cartelle dei dati
 
 **Su Windows sono stati provati Claude Code e Qwen Code: funzionano. Gli altri strumenti, e tutto Linux, non sono provati su un computer vero.**

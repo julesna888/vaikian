@@ -82,6 +82,7 @@ h2 { font-size: 17px; margin-top: 8px; }
 .chart i { flex: 1; min-height: 1px; border-radius: 3px 3px 0 0; background: linear-gradient(var(--accent), color-mix(in srgb, var(--accent) 70%, transparent)); }
 .axis { display: flex; gap: 4px; }
 .axis span { flex: 1; min-width: 0; white-space: nowrap; }
+input[type="number"] { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 4px 8px; width: 130px; }
 select { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 4px 8px; }
 
 /* impostazioni */
