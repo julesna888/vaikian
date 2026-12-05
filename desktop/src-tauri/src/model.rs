@@ -21,16 +21,13 @@ pub fn strings(lang: &str) -> BTreeMap<String, String> {
     out
 }
 
-/// Come contare un modello, scelto dall'utente: "local" (senza limite), "calls", "tokens" o "euro".
+/// Come contare un modello, scelto dall'utente: "local" (senza limite), "calls" o "tokens".
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Budget {
     pub unit: String,
     /// quanto si può usare in un mese, nell'unità scelta
     pub limit: f64,
-    /// prezzi in euro per milione di token, servono solo con "euro"
-    pub input_price: f64,
-    pub output_price: f64,
 }
 
 /// Il consumo di un modello dal primo del mese.
@@ -47,8 +44,6 @@ impl Usage {
         match budget.unit.as_str() {
             "calls" => self.calls as f64,
             "tokens" => (self.input + self.output) as f64,
-            // ponytail: i token letti dalla cache contano a prezzo pieno; aggiungere un terzo prezzo se serve
-            "euro" => (self.input as f64 * budget.input_price + self.output as f64 * budget.output_price) / 1e6,
             _ => 0.0,
         }
     }
@@ -391,7 +386,7 @@ impl Model {
             week: Some(Limit { percent: week, reset: String::new(), reset_date: Some(now + Duration::days(3)) }),
         };
         Model {
-            settings: Settings { tools: vec![Tool::Claude, Tool::Codex, Tool::Antigravity, Tool::Gemini], budgets: BTreeMap::from([("qwen3-coder".into(), Budget { unit: "local".into(), ..Default::default() }), ("deepseek-chat".into(), Budget { unit: "calls".into(), limit: 100.0, ..Default::default() })]), ..Default::default() },
+            settings: Settings { tools: vec![Tool::Claude, Tool::Codex, Tool::Antigravity, Tool::Gemini], budgets: BTreeMap::from([("qwen3-coder".into(), Budget { unit: "local".into(), ..Default::default() }), ("deepseek-chat".into(), Budget { unit: "calls".into(), limit: 100.0 })]), ..Default::default() },
             data: Snapshot { models: BTreeMap::from([("qwen3-coder".into(), Usage { calls: 214, input: 5_400_000, output: 1_200_000 }), ("deepseek-chat".into(), Usage { calls: 38, input: 610_000, output: 90_000 })]), total: 920_000.0, pace: Some(1.34), hours, requests: top, tips: vec![long, Tip::new("tip.split")], today: Tool::ALL.iter().map(|&t| (t, (1_240_000, 38))).collect(), ..Default::default() },
             limits: HashMap::from([(Tool::Claude, limits(42, 18)), (Tool::Codex, limits(78, 61)), (Tool::Antigravity, limits(93, 40))]),
             forecasts: HashMap::from([
@@ -490,8 +485,8 @@ mod tests {
         let seen = usage(&calls, now - Duration::days(1));
         assert_eq!(seen.keys().collect::<Vec<_>>(), ["deepseek", "old"]);
         assert_eq!(seen["old"], Usage::default());
-        let used = |unit: &str| seen["deepseek"].used(&Budget { unit: unit.into(), limit: 10.0, input_price: 1.0, output_price: 2.0 });
-        assert_eq!((used("calls"), used("tokens"), used("euro"), used("local")), (2.0, 3_000_000.0, 4.0, 0.0));
+        let used = |unit: &str| seen["deepseek"].used(&Budget { unit: unit.into(), limit: 10.0 });
+        assert_eq!((used("calls"), used("tokens"), used("local")), (2.0, 3_000_000.0, 0.0));
         // le impostazioni salvate prima dei budget si leggono ancora
         assert!(serde_json::from_str::<Settings>(r#"{"bar":"week"}"#).unwrap().budgets.is_empty());
     }

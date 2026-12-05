@@ -103,16 +103,13 @@ function save(change) {
 // ---------- budget per modello ----------
 
 const budgetOf = name => state.settings.budgets[name];
-const amount = (n, unit) => unit === "euro" ? new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(n) : compact(n);
 
 function modelRow(m) {
   const b = budgetOf(m.name);
   if (b.unit === "local") return div("col tight", div("row", span("grow cut", m.name), span("bold num", compact(m.output))), div("small dim", t("model.generated")));
-  // senza budget, o senza prezzi con gli euro, non si può dire quanto resta
-  const missing = !(b.limit > 0) ? "model.nolimit" : b.unit === "euro" && !(b.input_price > 0 || b.output_price > 0) ? "model.noprice" : null;
-  if (missing) return div("col tight", div("cut", m.name), div("small dim", t(missing)));
+  if (!(b.limit > 0)) return div("col tight", div("cut", m.name), div("small dim", t("model.nolimit")));
   const left = Math.max(0, b.limit - m.used);
-  return div("col tight", div("cut", m.name), div("bold num", t(`model.left.${b.unit}`, amount(left, b.unit), amount(b.limit, b.unit))),
+  return div("col tight", div("cut", m.name), div("bold num", t(`model.left.${b.unit}`, compact(left), compact(b.limit))),
     meter(left / b.limit, level(m.used / b.limit * 100), "thin"), div("small dim", t("model.reset")));
 }
 
@@ -127,7 +124,7 @@ function modelSetting(m) {
   const b = budgetOf(m.name);
   const set = change => {
     const budgets = { ...state.settings.budgets };
-    const next = { unit: "", limit: 0, input_price: 0, output_price: 0, ...b, ...change };
+    const next = { unit: "", limit: 0, ...b, ...change };
     // cambiando unità il vecchio numero non ha più senso
     if (change.unit !== undefined) next.limit = 0;
     if (next.unit) budgets[m.name] = next; else delete budgets[m.name];
@@ -138,9 +135,8 @@ function modelSetting(m) {
   return div("panel col",
     div("cut bold", m.name),
     h("select", { "data-k": `unit-${m.name}`, "aria-label": m.name, onchange: e => set({ unit: e.target.value }) },
-      ["", "local", "calls", "tokens", "euro"].map(u => h("option", { value: u, selected: (b?.unit ?? "") === u }, t(`model.unit.${u || "none"}`)))),
-    b && b.unit !== "local" && number("limit", t(`model.limit.${b.unit}`)),
-    b?.unit === "euro" && [number("input_price", t("model.price.in")), number("output_price", t("model.price.out"))]);
+      ["", "local", "calls", "tokens"].map(u => h("option", { value: u, selected: (b?.unit ?? "") === u }, t(`model.unit.${u || "none"}`)))),
+    b && b.unit !== "local" && number("limit", t(`model.limit.${b.unit}`)));
 }
 
 // ---------- pannello rapido ----------

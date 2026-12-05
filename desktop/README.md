@@ -22,7 +22,7 @@ cd desktop/src-tauri && cargo tauri build
 ## Budget per modello
 
 Nelle impostazioni ogni modello può essere **locale** (mostra i token generati) o avere un budget mensile in
-chiamate, token o euro. Lo scrive l'utente: è una stima dalle chat, non il saldo del fornitore. Solo Windows e Linux.
+chiamate o token. Lo scrive l'utente: è una stima dalle chat, non il saldo del fornitore. Solo Windows e Linux.
 
 ## Cartelle dei dati
 
