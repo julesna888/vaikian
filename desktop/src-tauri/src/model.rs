@@ -124,6 +124,15 @@ fn level(percent: Option<i64>) -> Level {
     }
 }
 
+/// Un'icona numerica di Windows: il numero, il colore, se è la settimana e il testo al passaggio del mouse.
+#[derive(Debug, PartialEq, Clone)]
+pub struct Badge {
+    pub text: String,
+    pub level: Level,
+    pub week: bool,
+    pub label: String,
+}
+
 #[derive(Default)]
 pub struct Model {
     pub settings: Settings,
@@ -173,22 +182,61 @@ impl Model {
         self.forecasts.get(&tool).copied().unwrap_or((Forecast::Measuring, Forecast::Measuring))
     }
 
-    pub fn bar(&self, lang: &str) -> Bar {
-        let kind = self.settings.bar.as_str();
-        let shown = |tool: &Tool| -> Vec<i64> {
-            let Some(l) = self.limits.get(tool) else { return Vec::new() };
-            let (session, week) = (l.session.as_ref(), l.week.as_ref());
-            let picked = match kind {
+    /// Lo strumento più vicino al suo limite, fra quelli scelti, con i limiti da mostrare (`true` = settimana).
+    /// Con due percentuali conta la più alta; tra pari vince il primo scelto.
+    fn leader(&self) -> Option<(Tool, Vec<(bool, i64)>)> {
+        let shown = |tool: Tool| -> Vec<(bool, i64)> {
+            let Some(l) = self.limits.get(&tool) else { return Vec::new() };
+            let session = l.session.as_ref().map(|l| (false, l.percent));
+            let week = l.week.as_ref().map(|l| (true, l.percent));
+            let picked = match self.settings.bar.as_str() {
                 "both" => vec![session, week],
                 "week" => vec![week],
                 _ => vec![session.or(week)],
             };
-            picked.into_iter().flatten().map(|l| l.percent).collect()
+            picked.into_iter().flatten().collect()
         };
-        // Nella barra va lo strumento più vicino al suo limite; con due percentuali conta la più alta.
-        // Tra pari vince il primo scelto.
-        let main = self.settings.tools.iter().rev().max_by_key(|t| shown(t).into_iter().max().unwrap_or(-1));
-        let percents = main.map(&shown).unwrap_or_default();
+        let highest = |tool: &Tool| shown(*tool).iter().map(|p| p.1).max().unwrap_or(-1);
+        let tool = *self.settings.tools.iter().rev().max_by_key(|t| highest(t))?;
+        Some((tool, shown(tool)))
+    }
+
+    /// Le icone con i numeri (al massimo due: 5 ore e settimana). Vuoto = si mostra il logo.
+    pub fn badges(&self, lang: &str) -> Vec<Badge> {
+        let l = strings(lang);
+        let name = |key: &str| l.get(key).cloned().unwrap_or_default();
+        let Some((tool, shown)) = self.leader() else { return Vec::new() };
+        match self.settings.bar.as_str() {
+            "iconOnly" => Vec::new(),
+            "pace" => {
+                let Some(pace) = self.data.pace else { return Vec::new() };
+                let text = if pace < 10.0 { format!("{pace:.1}") } else { format!("{:.0}", pace.min(999.0)) };
+                let label = format!("VAIKIAN · {}: {}", name("stat.pace"), self.bar(lang).text.unwrap_or_default());
+                vec![Badge { text, level: self.bar(lang).level, week: false, label }]
+            }
+            _ => {
+                let (session, week) = self.forecast_of(tool);
+                shown
+                    .into_iter()
+                    .map(|(is_week, percent)| {
+                        let ends = matches!(if is_week { week } else { session }, Forecast::EndsAt(_));
+                        let key = if is_week { "limit.week" } else { "limit.session" };
+                        Badge {
+                            text: percent.clamp(0, 999).to_string(),
+                            level: if ends { Level::Danger } else { level(Some(percent)) },
+                            week: is_week,
+                            label: format!("VAIKIAN · {} · {}: {percent}%", tool.short(), name(key)),
+                        }
+                    })
+                    .collect()
+            }
+        }
+    }
+
+    pub fn bar(&self, lang: &str) -> Bar {
+        let kind = self.settings.bar.as_str();
+        let (main, shown) = self.leader().map_or((None, Vec::new()), |(t, s)| (Some(t), s));
+        let percents: Vec<i64> = shown.into_iter().map(|p| p.1).collect();
         let highest = percents.iter().copied().max();
         let pace = self.data.pace;
         let mut color = if kind == "pace" {
@@ -201,7 +249,7 @@ impl Model {
         } else {
             level(highest)
         };
-        if let Some(&tool) = main {
+        if let Some(tool) = main {
             let (session, week) = self.forecast_of(tool);
             if matches!(session, Forecast::EndsAt(_)) || (kind == "both" && matches!(week, Forecast::EndsAt(_))) {
                 color = Level::Danger;
@@ -327,6 +375,20 @@ mod tests {
         assert_eq!(m.bar("en").text.as_deref(), Some("1.3×"));
         m.settings.tools.clear();
         assert_eq!(m.bar("it").text, None);
+    }
+
+    #[test]
+    fn windows_gets_one_numbered_icon_per_limit() {
+        let mut m = Model::new(Settings { tools: vec![Tool::Claude], ..Default::default() });
+        assert!(m.badges("it").is_empty());
+        m.update(Tool::Claude, limits(42, 93), Utc::now());
+        let b = m.badges("it");
+        assert_eq!(b.iter().map(|b| (b.text.as_str(), b.week, b.level)).collect::<Vec<_>>(), [("42", false, Level::Calm), ("93", true, Level::Danger)]);
+        assert_eq!(b[1].label, "VAIKIAN · Claude · Limite settimanale: 93%");
+        m.settings.bar = "week".into();
+        assert_eq!(m.badges("it").len(), 1);
+        m.settings.bar = "iconOnly".into();
+        assert!(m.badges("it").is_empty());
     }
 
     #[test]

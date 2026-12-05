@@ -7,13 +7,15 @@ use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
+use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_opener::OpenerExt;
 use vaikian_lib::core::{fetch_antigravity_usage, fetch_usage, read_impact, Tool};
-use vaikian_lib::model::{strings, Model, Reader, Settings, LOGO};
+use vaikian_lib::model::{strings, Badge, Level, Model, Reader, Settings, LOGO};
+use vaikian_lib::trayicon;
 
 const REPO: &str = "https://github.com/julesna888/vaikian";
 const PANEL_WIDTH: f64 = 340.0;
@@ -69,18 +71,42 @@ fn store_settings(app: &AppHandle, settings: &Settings) -> Result<(), String> {
 fn publish(app: &AppHandle) {
     let shared = shared(app);
     let lang = lock(&shared.lang).clone();
-    let (state, bar) = {
+    let (state, bar, badges) = {
         let model = lock(&shared.model);
-        (model.state(), model.bar(&lang))
+        // Solo Windows ha bisogno dei numeri dentro l'immagine.
+        (model.state(), model.bar(&lang), if cfg!(windows) { model.badges(&lang) } else { Vec::new() })
     };
     let _ = app.emit("state", state);
+    let tooltip = bar.text.as_ref().map_or("VAIKIAN".into(), |t| format!("VAIKIAN  {t}"));
+    paint(app, "main", badges.first(), bar.level, &tooltip);
+    // la seconda icona esiste sempre, ma si vede solo quando c'è un secondo numero
+    if let Some(second) = app.tray_by_id("week") {
+        if let Some(badge) = badges.get(1) {
+            paint(app, "week", Some(badge), bar.level, &tooltip);
+        }
+        let _ = second.set_visible(badges.len() > 1);
+    }
+    // Windows non mostra testo accanto all'icona.
+    #[cfg(not(windows))]
     if let Some(tray) = app.tray_by_id("main") {
-        let tooltip = bar.text.as_ref().map_or("VAIKIAN".into(), |t| format!("VAIKIAN  {t}"));
-        let _ = tray.set_tooltip(Some(tooltip));
-        // Windows non mostra testo accanto all'icona.
-        #[cfg(not(windows))]
         let _ = tray.set_title(Some(bar.text.unwrap_or_default()));
     }
+}
+
+/// Un'icona: il numero se c'è, altrimenti il logo con un pallino quando c'è da stare attenti.
+fn paint(app: &AppHandle, id: &str, badge: Option<&Badge>, level: Level, tooltip: &str) {
+    let Some(tray) = app.tray_by_id(id) else { return };
+    let side = trayicon::SIZE as u32;
+    let icon = match badge {
+        Some(badge) => Some(Image::new_owned(trayicon::draw(badge), side, side)),
+        None => app.default_window_icon().map(|logo| {
+            let mut pixels = logo.rgba().to_vec();
+            trayicon::dot(&mut pixels, logo.width() as usize, level);
+            Image::new_owned(pixels, logo.width(), logo.height())
+        }),
+    };
+    let _ = tray.set_icon(icon);
+    let _ = tray.set_tooltip(Some(badge.map_or(tooltip, |b| &b.label)));
 }
 
 fn pause(receiver: &Receiver<()>, seconds: u64) {
@@ -227,28 +253,36 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     )
 }
 
+/// L'icona principale e, su Windows, quella della settimana: stesso menu e stesso clic.
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
-    let mut tray = TrayIconBuilder::with_id("main")
-        .tooltip("VAIKIAN")
-        .menu(&tray_menu(app)?)
-        .show_menu_on_left_click(false)
-        .on_menu_event(|app, event| match event.id().as_ref() {
-            "panel" => show_panel(app, Anchor::Corner),
-            "open" => show_main(app, "overview"),
-            "refresh" => wake(app),
-            "settings" => show_main(app, "settings"),
-            "quit" => app.exit(0),
-            _ => {}
-        })
-        .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, position, .. } = event {
-                toggle_panel(tray.app_handle(), Anchor::Icon(position.x, position.y));
-            }
-        });
-    if let Some(icon) = app.default_window_icon() {
-        tray = tray.icon(icon.clone());
+    // il menu risponde a un solo gestore, anche se è appeso a due icone
+    app.on_menu_event(|app, event| match event.id().as_ref() {
+        "panel" => show_panel(app, Anchor::Corner),
+        "open" => show_main(app, "overview"),
+        "refresh" => wake(app),
+        "settings" => show_main(app, "settings"),
+        "quit" => app.exit(0),
+        _ => {}
+    });
+    let ids: &[&str] = if cfg!(windows) { &["week", "main"] } else { &["main"] };
+    for id in ids {
+        let mut tray = TrayIconBuilder::with_id(*id)
+            .tooltip("VAIKIAN")
+            .menu(&tray_menu(app)?)
+            .show_menu_on_left_click(false)
+            .on_tray_icon_event(|tray, event| {
+                if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, position, .. } = event {
+                    toggle_panel(tray.app_handle(), Anchor::Icon(position.x, position.y));
+                }
+            });
+        if let Some(icon) = app.default_window_icon() {
+            tray = tray.icon(icon.clone());
+        }
+        tray.build(app)?;
     }
-    tray.build(app)?;
+    if let Some(second) = app.tray_by_id("week") {
+        second.set_visible(false)?;
+    }
     Ok(())
 }
 
@@ -259,8 +293,10 @@ fn init(app: AppHandle, window: WebviewWindow, lang: String) -> Value {
     let shared = shared(&app);
     let changed = std::mem::replace(&mut *lock(&shared.lang), lang.clone()) != lang;
     if changed {
-        if let (Some(tray), Ok(menu)) = (app.tray_by_id("main"), tray_menu(&app)) {
-            let _ = tray.set_menu(Some(menu));
+        for id in ["main", "week"] {
+            if let (Some(tray), Ok(menu)) = (app.tray_by_id(id), tray_menu(&app)) {
+                let _ = tray.set_menu(Some(menu));
+            }
         }
         let mut model = lock(&shared.model);
         if shared.demo {
