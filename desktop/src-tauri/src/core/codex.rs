@@ -14,24 +14,31 @@ pub struct Window {
 pub struct CodexReading {
     pub time: DateTime<Utc>,
     pub windows: Vec<Window>,
+    pub plan: Option<String>,
 }
 
 impl CodexReading {
-    /// Fino a 5 ore è la finestra breve, oltre è quella lunga. Un reset già passato riporta a zero.
+    /// Le durate le decide il piano: con due finestre la più corta va per prima, una sola va al posto
+    /// giusto secondo la durata (fino a un giorno è quella breve). Un reset già passato riporta a zero.
     pub fn limits(&self, now: DateTime<Utc>) -> Option<Limits> {
-        let limit = |window: Option<&Window>| {
-            window.map(|w| {
-                let expired = w.reset.is_some_and(|r| r <= now);
-                Limit {
-                    percent: if expired { 0 } else { w.percent.round() as i64 },
-                    reset: "—".into(),
-                    reset_date: if expired { None } else { w.reset },
-                }
-            })
+        let limit = |w: &&Window| {
+            let expired = w.reset.is_some_and(|r| r <= now);
+            Limit {
+                percent: if expired { 0 } else { w.percent.round() as i64 },
+                reset: "—".into(),
+                reset_date: if expired { None } else { w.reset },
+                minutes: Some(w.minutes),
+            }
         };
-        let long = self.windows.iter().find(|w| w.minutes > 300);
-        let month = long.is_some_and(|w| w.minutes >= 28 * 24 * 60);
-        Limits::some(limit(self.windows.iter().find(|w| w.minutes <= 300)), limit(long)).map(|l| Limits { month, ..l })
+        let mut windows: Vec<&Window> = self.windows.iter().collect();
+        windows.sort_by_key(|w| w.minutes);
+        let (session, week) = match windows.as_slice() {
+            [short, .., long] => (Some(limit(short)), Some(limit(long))),
+            [only] if only.minutes <= 1440 => (Some(limit(only)), None),
+            [only] => (None, Some(limit(only))),
+            [] => (None, None),
+        };
+        Limits::some(session, week).map(|l| Limits { plan: self.plan.clone(), ..l })
     }
 }
 
@@ -71,7 +78,8 @@ pub fn parse_codex(data: &[u8], session: &str, model: &mut String) -> (Vec<Call>
                     })
                     .collect();
                 if !windows.is_empty() {
-                    reading = Some(CodexReading { time, windows });
+                    let plan = payload["rate_limits"]["plan_type"].as_str().map(|p| first_chars(p, 20));
+                    reading = Some(CodexReading { time, windows, plan });
                 }
                 let last = &payload["info"]["last_token_usage"];
                 let Some(total) = payload["info"]["total_token_usage"]["total_tokens"].as_i64() else { return };
@@ -125,10 +133,16 @@ mod tests {
     }
 
     #[test]
-    fn a_thirty_day_window_is_a_month_not_a_week() {
+    fn the_plan_decides_how_long_the_windows_are() {
         let now = Utc::now();
-        let of = |minutes| CodexReading { time: now, windows: vec![Window { percent: 0.0, minutes, reset: None }] }.limits(now).unwrap();
-        assert!(of(43_200).month);
-        assert!(!of(10_080).month);
+        let of = |minutes: &[i64]| {
+            let windows = minutes.iter().map(|&m| Window { percent: 0.0, minutes: m, reset: None }).collect();
+            let l = CodexReading { time: now, windows, plan: Some("go".into()) }.limits(now).unwrap();
+            assert_eq!(l.plan.as_deref(), Some("go"));
+            (l.session.and_then(|x| x.minutes), l.week.and_then(|x| x.minutes))
+        };
+        assert_eq!(of(&[43_200]), (None, Some(43_200)));
+        assert_eq!(of(&[300]), (Some(300), None));
+        assert_eq!(of(&[43_200, 10_080]), (Some(10_080), Some(43_200)));
     }
 }

@@ -176,6 +176,17 @@ fn level(percent: Option<i64>) -> Level {
     }
 }
 
+/// Il nome di un limite dalla sua durata; se non è nota vale il posto che occupa.
+fn limit_name(name: &impl Fn(&str) -> String, minutes: Option<i64>, long: bool) -> String {
+    match minutes.unwrap_or(if long { 10_080 } else { 300 }) {
+        300 => name("limit.session"),
+        10_080 => name("limit.week"),
+        m if m >= 40_320 => name("limit.month"),
+        m if m < 1440 => name("limit.hours").replace("{0}", &(m / 60).to_string()),
+        m => name("limit.days").replace("{0}", &(m / 1440).to_string()),
+    }
+}
+
 /// Un'icona numerica di Windows: il numero, il colore, se è la settimana e il testo al passaggio del mouse.
 #[derive(Debug, PartialEq, Clone)]
 pub struct Badge {
@@ -234,23 +245,41 @@ impl Model {
         self.forecasts.get(&tool).copied().unwrap_or((Forecast::Measuring, Forecast::Measuring))
     }
 
+    /// Le percentuali di uno strumento che la barra mostra con la scelta attuale (`true` = limite lungo).
+    fn shown(&self, tool: Tool) -> Vec<(bool, i64)> {
+        let Some(l) = self.limits.get(&tool) else { return Vec::new() };
+        let session = l.session.as_ref().map(|l| (false, l.percent));
+        let week = l.week.as_ref().map(|l| (true, l.percent));
+        let picked = match self.settings.bar.as_str() {
+            "both" => vec![session, week],
+            "week" => vec![week],
+            _ => vec![session.or(week)],
+        };
+        picked.into_iter().flatten().collect()
+    }
+
+    /// Il testo accanto all'icona: con più strumenti ognuno ha nome e percentuali.
+    fn percents_text(&self) -> String {
+        let all: Vec<(Tool, String)> = self
+            .settings
+            .tools
+            .iter()
+            .map(|&t| (t, self.shown(t).iter().map(|p| format!("{}%", p.1)).collect::<Vec<_>>().join(" · ")))
+            .filter(|(_, text)| !text.is_empty())
+            .collect();
+        match all.as_slice() {
+            [] => "—".into(),
+            [(_, only)] => only.clone(),
+            many => many.iter().map(|(t, text)| format!("{} {text}", t.short())).collect::<Vec<_>>().join("  |  "),
+        }
+    }
+
     /// Lo strumento più vicino al suo limite, fra quelli scelti, con i limiti da mostrare (`true` = settimana).
     /// Con due percentuali conta la più alta; tra pari vince il primo scelto.
     fn leader(&self) -> Option<(Tool, Vec<(bool, i64)>)> {
-        let shown = |tool: Tool| -> Vec<(bool, i64)> {
-            let Some(l) = self.limits.get(&tool) else { return Vec::new() };
-            let session = l.session.as_ref().map(|l| (false, l.percent));
-            let week = l.week.as_ref().map(|l| (true, l.percent));
-            let picked = match self.settings.bar.as_str() {
-                "both" => vec![session, week],
-                "week" => vec![week],
-                _ => vec![session.or(week)],
-            };
-            picked.into_iter().flatten().collect()
-        };
-        let highest = |tool: &Tool| shown(*tool).iter().map(|p| p.1).max().unwrap_or(-1);
+        let highest = |tool: &Tool| self.shown(*tool).iter().map(|p| p.1).max().unwrap_or(-1);
         let tool = *self.settings.tools.iter().rev().max_by_key(|t| highest(t))?;
-        Some((tool, shown(tool)))
+        Some((tool, self.shown(tool)))
     }
 
     /// Le icone con i numeri (al massimo due: 5 ore e settimana). Vuoto = si mostra il logo.
@@ -272,13 +301,13 @@ impl Model {
                     .into_iter()
                     .map(|(is_week, percent)| {
                         let ends = matches!(if is_week { week } else { session }, Forecast::EndsAt(_));
-                        let month = self.limits.get(&tool).is_some_and(|l| l.month);
-                        let key = if !is_week { "limit.session" } else if month { "limit.month" } else { "limit.week" };
+                        let minutes = self.limits.get(&tool).and_then(|l| if is_week { &l.week } else { &l.session }.as_ref()).and_then(|l| l.minutes);
+                        let title = limit_name(&name, minutes, is_week);
                         Badge {
                             text: percent.clamp(0, 999).to_string(),
                             level: if ends { Level::Danger } else { level(Some(percent)) },
                             week: is_week,
-                            label: format!("VAIKIAN · {} · {}: {percent}%", tool.short(), name(key)),
+                            label: format!("VAIKIAN · {} · {}: {percent}%", tool.short(), title),
                         }
                     })
                     .collect()
@@ -315,8 +344,7 @@ impl Model {
                 let n = format!("{p:.1}");
                 format!("{}×", if lang == "it" { n.replace('.', ",") } else { n })
             })),
-            _ if percents.is_empty() => Some("—".into()),
-            _ => Some(percents.iter().map(|p| format!("{p}%")).collect::<Vec<_>>().join(" · ")),
+            _ => Some(self.percents_text()),
         };
         Bar { text, level: color }
     }
@@ -386,9 +414,9 @@ impl Model {
         let long = Tip { key: "tip.long", arg: Some(text("demo.title")), folder: Some(text("demo.folder.1")), last: Some(top[0].text.clone()), time: Some(now) };
         let hours = [1, 1, 0, 0, 0, 0, 1, 2, 3, 5, 8, 8, 6, 5, 7, 11, 16, 13, 9, 7, 4, 3, 2, 3].map(f64::from).to_vec();
         let limits = |session, week| Limits {
-            month: false,
-            session: Some(Limit { percent: session, reset: String::new(), reset_date: Some(now + Duration::hours(2)) }),
-            week: Some(Limit { percent: week, reset: String::new(), reset_date: Some(now + Duration::days(3)) }),
+            plan: None,
+            session: Some(Limit { percent: session, reset: String::new(), reset_date: Some(now + Duration::hours(2)), minutes: None }),
+            week: Some(Limit { percent: week, reset: String::new(), reset_date: Some(now + Duration::days(3)), minutes: None }),
         };
         Model {
             settings: Settings { tools: vec![Tool::Claude, Tool::Codex, Tool::Antigravity, Tool::Gemini], budgets: BTreeMap::from([("qwen3-coder".into(), Budget { unit: "local".into(), ..Default::default() }), ("deepseek-chat".into(), Budget { unit: "calls".into(), limit: 100.0 })]), ..Default::default() },
@@ -420,20 +448,24 @@ mod tests {
     use super::*;
 
     fn limits(session: i64, week: i64) -> Option<Limits> {
-        let one = |percent| Some(Limit { percent, reset: "—".into(), reset_date: None });
-        Some(Limits { session: one(session), week: one(week), month: false })
+        let one = |percent| Some(Limit { percent, reset: "—".into(), reset_date: None, minutes: None });
+        Some(Limits { session: one(session), week: one(week), plan: None })
     }
 
     #[test]
-    fn bar_shows_both_percentages_of_the_closest_tool() {
+    fn bar_shows_the_percentages_of_every_tool() {
         let now = Utc::now();
         let mut m = Model { settings: Settings { tools: vec![Tool::Claude, Tool::Codex], ..Default::default() }, ..Default::default() };
         assert_eq!(m.bar("it"), Bar { text: Some("—".into()), level: Level::Unknown });
         m.update(Tool::Claude, limits(42, 18), now);
         m.update(Tool::Codex, limits(10, 75), now);
-        assert_eq!(m.bar("it"), Bar { text: Some("10% · 75%".into()), level: Level::Warning });
+        assert_eq!(m.bar("it"), Bar { text: Some("Claude 42% · 18%  |  Codex 10% · 75%".into()), level: Level::Warning });
         m.settings.bar = "session".into();
+        assert_eq!(m.bar("it").text.as_deref(), Some("Claude 42%  |  Codex 10%"));
+        // con uno strumento solo il nome non serve
+        m.settings.tools = vec![Tool::Claude];
         assert_eq!(m.bar("it").text.as_deref(), Some("42%"));
+        m.settings.tools = vec![Tool::Claude, Tool::Codex];
         m.settings.bar = "pace".into();
         m.data.pace = Some(1.34);
         assert_eq!(m.bar("it").text.as_deref(), Some("1,3×"));

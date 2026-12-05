@@ -297,7 +297,7 @@ pub fn parse_antigravity_usage(data: &[u8]) -> Option<Limits> {
         }
         let Some(left) = either("remaining_fraction", "remainingFraction").as_f64() else { continue };
         let name = ["window", "bucket_id", "bucketId", "id"].iter().filter_map(|k| bucket[*k].as_str()).collect::<Vec<_>>().join(" ").to_lowercase();
-        let limit = Limit { percent: ((1.0 - left) * 100.0).round() as i64, reset: "—".into(), reset_date: date(either("reset_time", "resetTime")) };
+        let limit = Limit { percent: ((1.0 - left) * 100.0).round() as i64, reset: "—".into(), reset_date: date(either("reset_time", "resetTime")), minutes: None };
         // Tra i vari modelli vale il più consumato.
         let slot = if name.contains("week") { &mut week } else { &mut session };
         if slot.as_ref().is_none_or(|old| limit.percent >= old.percent) {

@@ -13,43 +13,45 @@ pub struct Limit {
     pub percent: i64,
     pub reset: String,
     pub reset_date: Option<DateTime<Utc>>,
+    /// durata della finestra in minuti, quando lo strumento la dice (o è nota dalla sua riga)
+    pub minutes: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Limits {
     pub session: Option<Limit>,
     pub week: Option<Limit>,
-    /// il limite lungo dura un mese, non una settimana (Codex con alcuni piani)
-    pub month: bool,
+    /// nome del piano, quando lo strumento lo scrive (Codex)
+    pub plan: Option<String>,
 }
 
 impl Limits {
     pub(crate) fn some(session: Option<Limit>, week: Option<Limit>) -> Option<Limits> {
-        (session.is_some() || week.is_some()).then_some(Limits { session, week, month: false })
+        (session.is_some() || week.is_some()).then_some(Limits { session, week, plan: None })
     }
 }
 
 pub fn parse_usage(result: &str, now: DateTime<Utc>) -> Limits {
-    let limit = |label: &str| {
+    let limit = |label: &str, minutes: i64| {
         result.lines().find_map(|line| {
             let rest = line.strip_prefix(label)?.strip_prefix(": ")?;
             let (percent, reset) = rest.split_once("% used · resets ")?;
             if reset.is_empty() || !percent.bytes().all(|b| b.is_ascii_digit()) {
                 return None;
             }
-            Some(Limit { percent: percent.parse().ok()?, reset: reset.into(), reset_date: reset_date(reset, now) })
+            Some(Limit { percent: percent.parse().ok()?, reset: reset.into(), reset_date: reset_date(reset, now), minutes: Some(minutes) })
         })
     };
-    let week = limit("Current week (all models)");
+    let week = limit("Current week (all models)", 10_080);
     // Senza una finestra aperta Claude omette la riga delle 5 ore: vale zero, e la card le mostra entrambe.
     // Se la riga c'è ma non si legge, il formato è cambiato: meglio non inventare.
     let idle = week.is_some() && !result.contains("Current session");
     let session = if idle {
-        Some(Limit { percent: 0, reset: "—".into(), reset_date: None })
+        Some(Limit { percent: 0, reset: "—".into(), reset_date: None, minutes: Some(300) })
     } else {
-        limit("Current session")
+        limit("Current session", 300)
     };
-    Limits { session, week, month: false }
+    Limits { session, week, plan: None }
 }
 
 /// "Dec 3 at 6pm (Europe/Rome)": l'anno non c'è, si deduce da `now`.

@@ -146,5 +146,16 @@
   "card.of.month": "of the month",
   "card.month": "Month: {0}%",
   "forecast.ends.month": "At this pace the month runs out {0}",
-  "tool.used": "Tokens: today {0} · this month {1}"
+  "tool.used": "Tokens: today {0} · this month {1}",
+  "limit.hours": "{0}-hour limit",
+  "limit.days": "{0}-day limit",
+  "short.hours": "{0} hours",
+  "short.days": "{0} days",
+  "card.of.hours": "of {0} hours",
+  "card.of.days": "of {0} days",
+  "card.session": "5 hours: {0}%",
+  "card.hours": "{0} hours: {1}%",
+  "card.days": "{0} days: {1}%",
+  "forecast.ends.other": "At this pace the limit runs out {0}",
+  "tool.plan": "{0} plan"
 }
