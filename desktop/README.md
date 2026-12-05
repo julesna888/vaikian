@@ -1,0 +1,38 @@
+# VAIKIAN per Windows e Linux (Tauri)
+
+Logica in `src-tauri/src/core/` (porting di `Sources/TokenCore/`), interfaccia in `ui/`.
+Frasi e logo arrivano da `../lang/` e `../assets/logo.svg`.
+
+```bash
+cd desktop/src-tauri && cargo test
+```
+
+```bash
+cd desktop/src-tauri && cargo tauri build
+```
+
+`--demo` avvia l'app con dati finti.
+
+## Icona nella barra
+
+- **Windows:** due icone con i numeri. Filo colorato in basso: 5 ore. In alto: settimana.
+  Le icone nuove possono finire nel riquadro nascosto della barra: vanno trascinate fuori.
+- **Linux:** logo con le percentuali accanto. Il pannello si apre dal menu. GNOME richiede AppIndicator.
+
+## Cartelle dei dati
+
+**Niente è stato provato su un computer Windows o Linux.**
+`~` è la cartella utente (`%USERPROFILE%` su Windows).
+
+| Strumento | Cartella | Cosa dicono le fonti (dicembre 2026) |
+|---|---|---|
+| Claude Code | `~/.claude/projects` | per Windows solo fonti non ufficiali. Programma in `~/.local/bin`: [guida ufficiale](https://code.claude.com/docs/en/setup) |
+| Codex | `~/.codex/sessions` (`CODEX_HOME`) | solo fonti non ufficiali |
+| GitHub Copilot CLI | `~/.copilot/session-state` (`COPILOT_HOME`) | [guida ufficiale](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference) |
+| OpenCode | `~/.local/share/opencode` (`OPENCODE_DATA_DIR`) | documentazione ufficiale, anche per Windows |
+| Gemini CLI | `~/.gemini/tmp` (`GEMINI_DATA_DIR`) | [guida ufficiale](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/session-management.md), che non parla di Windows |
+| Qwen Code | `~/.qwen/projects` (`QWEN_DATA_DIR`) | non verificata |
+| Amp | `~/.local/share/amp/threads` (`AMP_DATA_DIR`) | non verificata |
+| Antigravity | programma `agy` nel `PATH` | non verificata. Su Windows la quota non viene chiesta |
+
+Uno strumento non trovato resta spento. Nelle impostazioni si vede la cartella cercata.
