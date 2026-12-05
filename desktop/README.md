@@ -21,7 +21,7 @@ cd desktop/src-tauri && cargo tauri build
 
 ## Cartelle dei dati
 
-**Niente è stato provato su un computer Windows o Linux.**
+**Su Windows è stato provato Qwen Code. Il resto, e tutto Linux, non è provato su un computer vero.**
 `~` è la cartella utente (`%USERPROFILE%` su Windows).
 
 | Strumento | Cartella | Cosa dicono le fonti (dicembre 2026) |
@@ -31,7 +31,7 @@ cd desktop/src-tauri && cargo tauri build
 | GitHub Copilot CLI | `~/.copilot/session-state` (`COPILOT_HOME`) | [guida ufficiale](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference) |
 | OpenCode | `~/.local/share/opencode` (`OPENCODE_DATA_DIR`) | documentazione ufficiale, anche per Windows |
 | Gemini CLI | `~/.gemini/tmp` (`GEMINI_DATA_DIR`) | [guida ufficiale](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/session-management.md), che non parla di Windows |
-| Qwen Code | `~/.qwen/projects` (`QWEN_DATA_DIR`) | non verificata |
+| Qwen Code | `~/.qwen/projects` (`QWEN_DATA_DIR`) | provata su Windows |
 | Amp | `~/.local/share/amp/threads` (`AMP_DATA_DIR`) | non verificata |
 | Antigravity | programma `agy` nel `PATH` | non verificata. Su Windows la quota non viene chiesta |
 
