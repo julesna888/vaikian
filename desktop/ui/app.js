@@ -139,6 +139,9 @@ function modelSetting(m) {
     b && b.unit !== "local" && number("limit", t(`model.limit.${b.unit}`)));
 }
 
+// quanto si è consumato davvero, anche quando la percentuale è ferma
+const used = tool => tool.ready && div("small dim", t("tool.used", compact(tool.tokens), compact(tool.month)));
+
 // ---------- pannello rapido ----------
 
 function card(tool) {
@@ -163,6 +166,7 @@ function card(tool) {
     head(limit && span("small dim", t(weekly ? `short.${long}` : "short.session")), span("grow"), span("big num", limit ? `${limit.percent}%` : "—"), icon("chevron", 14)),
     meter((limit?.percent ?? 0) / 100, tint),
     div(`row ${danger ? "danger" : ""}`, icon(danger ? "warn" : "clock"), span("grow", sentence)),
+    used(tool),
     open && [h("hr"), tool.limits.session && limitRow(t("limit.session"), tool.limits.session, tool.session), tool.limits.week && limitRow(t(`limit.${long}`), tool.limits.week, tool.week)]);
   el.style.setProperty("--tint", `var(${tint})`);
   return el;
@@ -232,7 +236,8 @@ function toolCard(tool) {
     div("row base", span("huge num", big), span("dim", unit)),
     publishes && meter((limit?.percent ?? 0) / 100, danger ? "--danger" : level(limit?.percent)),
     h("div", { class: `row ${danger ? "danger" : ""}`, title: note }, icon(danger ? "warn" : "clock"), span("grow cut", note)),
-    session && tool.limits.week && div("small dim", t(`card.${long}`, tool.limits.week.percent)));
+    session && tool.limits.week && div("small dim", t(`card.${long}`, tool.limits.week.percent)),
+    publishes && used(tool));
 }
 
 function overview() {

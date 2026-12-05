@@ -95,6 +95,8 @@ pub struct Snapshot {
     pub codex: Option<Limits>,
     pub models: BTreeMap<String, Usage>,
     pub today: HashMap<Tool, (i64, usize)>,
+    /// token dal primo del mese
+    pub month: HashMap<Tool, i64>,
     pub total: f64,
     pub pace: Option<f64>,
     pub hours: Vec<f64>,
@@ -129,6 +131,7 @@ impl Reader {
             let loaded = store.load(since);
             let mine = loaded.calls.iter().map(|c| &c.1).filter(|c| c.time >= midnight);
             result.today.insert(tool, mine.fold((0, 0), |sum, c| (sum.0 + c.tokens(), sum.1 + 1)));
+            result.month.insert(tool, loaded.calls.iter().filter(|c| c.1.time >= month).map(|c| c.1.tokens()).sum());
             if let Some(chats) = store.chats() {
                 result.chats.extend(chats.iter().map(|(k, v)| (k.clone(), v.clone())));
             }
@@ -337,7 +340,7 @@ impl Model {
                     "folder": place.to_string_lossy().replacen(&home, "~", 1),
                     "limits": self.limits.get(&t), "session": session, "week": week,
                     "ready": if asked { self.fetched.contains(&t) } else { self.updated.is_some() },
-                    "tokens": tokens, "calls": calls,
+                    "tokens": tokens, "calls": calls, "month": self.data.month.get(&t).copied().unwrap_or_default(),
                 })
             })
             .collect();
@@ -389,7 +392,7 @@ impl Model {
         };
         Model {
             settings: Settings { tools: vec![Tool::Claude, Tool::Codex, Tool::Antigravity, Tool::Gemini], budgets: BTreeMap::from([("qwen3-coder".into(), Budget { unit: "local".into(), ..Default::default() }), ("deepseek-chat".into(), Budget { unit: "calls".into(), limit: 100.0 })]), ..Default::default() },
-            data: Snapshot { models: BTreeMap::from([("qwen3-coder".into(), Usage { calls: 214, input: 5_400_000, output: 1_200_000 }), ("deepseek-chat".into(), Usage { calls: 38, input: 610_000, output: 90_000 })]), total: 920_000.0, pace: Some(1.34), hours, requests: top, tips: vec![long, Tip::new("tip.split")], today: Tool::ALL.iter().map(|&t| (t, (1_240_000, 38))).collect(), ..Default::default() },
+            data: Snapshot { models: BTreeMap::from([("qwen3-coder".into(), Usage { calls: 214, input: 5_400_000, output: 1_200_000 }), ("deepseek-chat".into(), Usage { calls: 38, input: 610_000, output: 90_000 })]), total: 920_000.0, pace: Some(1.34), hours, requests: top, tips: vec![long, Tip::new("tip.split")], today: Tool::ALL.iter().map(|&t| (t, (1_240_000, 38))).collect(), month: Tool::ALL.iter().map(|&t| (t, 18_600_000)).collect(), ..Default::default() },
             limits: HashMap::from([(Tool::Claude, limits(42, 18)), (Tool::Codex, limits(78, 61)), (Tool::Antigravity, limits(93, 40))]),
             forecasts: HashMap::from([
                 (Tool::Claude, (Forecast::Safe, Forecast::Safe)),

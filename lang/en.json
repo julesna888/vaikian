@@ -145,5 +145,6 @@
   "short.month": "month",
   "card.of.month": "of the month",
   "card.month": "Month: {0}%",
-  "forecast.ends.month": "At this pace the month runs out {0}"
+  "forecast.ends.month": "At this pace the month runs out {0}",
+  "tool.used": "Tokens: today {0} · this month {1}"
 }

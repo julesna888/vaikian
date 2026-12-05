@@ -145,5 +145,6 @@
   "short.month": "mese",
   "card.of.month": "del mese",
   "card.month": "Mese: {0}%",
-  "forecast.ends.month": "A questo ritmo il mese finisce {0}"
+  "forecast.ends.month": "A questo ritmo il mese finisce {0}",
+  "tool.used": "Token: oggi {0} · questo mese {1}"
 }
