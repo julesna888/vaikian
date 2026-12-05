@@ -17,6 +17,7 @@
   "menu.bar": "Nella barra mostra",
   "refresh": "Aggiorna",
   "quit": "Esci",
+  "bar.both": "5 ore + settimana",
   "bar.session": "Limite 5 ore",
   "bar.week": "Limite settimana",
   "bar.pace": "Ritmo (×)",

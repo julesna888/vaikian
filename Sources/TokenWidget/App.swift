@@ -259,10 +259,11 @@ enum Appearance: String, CaseIterable, Identifiable {
 
 /// Cosa si vede nella barra del Mac; la scelta si ricorda da sola.
 enum BarChoice: String, CaseIterable, Identifiable {
-    case session, week, pace, iconOnly
+    case both, session, week, pace, iconOnly
     var id: String { rawValue }
     var title: String {
         switch self {
+        case .both: L("bar.both")
         case .session: L("bar.session")
         case .week: L("bar.week")
         case .pace: L("bar.pace")
@@ -273,20 +274,31 @@ enum BarChoice: String, CaseIterable, Identifiable {
 
 struct BarLabel: View {
     @ObservedObject var model: Model
-    @AppStorage("barChoice") private var choice = BarChoice.session.rawValue
+    @AppStorage("barChoice") private var choice = BarChoice.both.rawValue
 
     var body: some View {
-        let kind = BarChoice(rawValue: choice) ?? .session
-        func pick(_ usage: Usage) -> Limit? { kind == .week ? usage.limits?.week : (usage.limits?.session ?? usage.limits?.week) }
+        let kind = BarChoice(rawValue: choice) ?? .both
+        func shown(_ usage: Usage) -> [Limit] {
+            let session = usage.limits?.session, week = usage.limits?.week
+            switch kind {
+            case .both: return [session, week].compactMap { $0 }
+            case .week: return [week].compactMap { $0 }
+            default: return [session ?? week].compactMap { $0 }
+            }
+        }
+        // Con due percentuali, colore e scelta dello strumento seguono la più alta.
+        func pick(_ usage: Usage) -> Limit? { shown(usage).max { $0.percent < $1.percent } }
         // Nella barra va lo strumento più vicino al suo limite.
         let main = model.tools.max { (pick($0)?.percent ?? -1) < (pick($1)?.percent ?? -1) }
         let limit = main.flatMap(pick)
         var color = kind == .pace ? Speed(model.data.pace).color : level(limit?.percent)
         if case .endsAt = main?.session { color = Theme.danger }
+        if kind == .both, case .endsAt = main?.week { color = Theme.danger }
+        let percents = main.map(shown)?.map { "\($0.percent)%" }.joined(separator: " · ") ?? ""
         let text: String? = switch Tool.enabled.isEmpty ? .iconOnly : kind {
         case .iconOnly: nil
         case .pace: times(model.data.pace)
-        default: limit.map { "\($0.percent)%" } ?? "—"
+        default: limit == nil ? "—" : percents
         }
         return HStack(spacing: 4) {
             Image(nsImage: markImage(star: limit == nil && kind != .pace ? NSColor(Theme.accent) : NSColor(color)))

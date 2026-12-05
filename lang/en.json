@@ -17,6 +17,7 @@
   "menu.bar": "Show in the menu bar",
   "refresh": "Refresh",
   "quit": "Quit",
+  "bar.both": "5 hours + week",
   "bar.session": "5-hour limit",
   "bar.week": "Weekly limit",
   "bar.pace": "Pace (×)",

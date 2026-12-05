@@ -4,7 +4,7 @@ import ServiceManagement
 /// La pagina Impostazioni: tutto in una colonna. La lingua non c'è: segue il Mac.
 struct SettingsView: View {
     @ObservedObject var model: Model
-    @AppStorage("barChoice") private var barChoice = BarChoice.session.rawValue
+    @AppStorage("barChoice") private var barChoice = BarChoice.both.rawValue
     @AppStorage(Tool.key) private var tools = ""
     @AppStorage(Appearance.key) private var appearance = Appearance.system.rawValue
     @State private var atLogin = SMAppService.mainApp.status == .enabled
