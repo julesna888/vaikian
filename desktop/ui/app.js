@@ -401,6 +401,7 @@ async function start() {
   ui.page = info.page ?? "overview";
   document.documentElement.lang = lang;
   document.body.classList.toggle("panel-window", isPanel);
+  document.documentElement.classList.toggle("glass", isPanel && info.os === "macos");
   await listen("state", e => { state = e.payload; if (document.activeElement?.type !== "number") render(); }); // non cancellare ciò che si sta scrivendo
   await listen("page", e => { if (!isPanel) go(e.payload); });
   dark.addEventListener("change", render);

@@ -52,7 +52,21 @@ fn settings_file(app: &AppHandle) -> Option<PathBuf> {
 }
 
 fn load_settings(app: &AppHandle) -> Settings {
-    settings_file(app).and_then(|p| std::fs::read(p).ok()).and_then(|d| serde_json::from_slice::<Settings>(&d).ok()).unwrap_or_default().tidy()
+    settings_file(app).and_then(|p| std::fs::read(p).ok()).and_then(|d| serde_json::from_slice::<Settings>(&d).ok()).unwrap_or_else(first_settings).tidy()
+}
+
+/// Al primo avvio sul Mac riprende il tema scelto nella vecchia app nativa (fino alla 1.2.0).
+fn first_settings() -> Settings {
+    let mut settings = Settings::default();
+    if cfg!(target_os = "macos") {
+        if let Ok(out) = std::process::Command::new("/usr/bin/defaults").args(["read", "local.vaikian", "appearance"]).output() {
+            let old = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            if old == "light" || old == "dark" {
+                settings.appearance = old;
+            }
+        }
+    }
+    settings
 }
 
 fn store_settings(app: &AppHandle, settings: &Settings) -> Result<(), String> {
@@ -99,6 +113,7 @@ fn paint(app: &AppHandle, id: &str, badge: Option<&Badge>, level: Level, tooltip
     let side = trayicon::SIZE as u32;
     let icon = match badge {
         Some(badge) => Some(Image::new_owned(trayicon::draw(badge), side, side)),
+        None if cfg!(target_os = "macos") => Some(Image::new_owned(trayicon::mark(level, dark_menu_bar()), trayicon::MARK as u32, trayicon::MARK as u32)),
         None => app.default_window_icon().map(|logo| {
             let mut pixels = logo.rgba().to_vec();
             trayicon::dot(&mut pixels, logo.width() as usize, level);
@@ -107,6 +122,12 @@ fn paint(app: &AppHandle, id: &str, badge: Option<&Badge>, level: Level, tooltip
     };
     let _ = tray.set_icon(icon);
     let _ = tray.set_tooltip(Some(badge.map_or(tooltip, |b| &b.label)));
+}
+
+/// Il segno deve restare leggibile sulla barra chiara e su quella scura.
+// ponytail: chiede il tema di sistema a `defaults` a ogni ridisegno; con uno sfondo scuro in tema chiaro servirebbe NSAppearance della barra
+fn dark_menu_bar() -> bool {
+    cfg!(target_os = "macos") && std::process::Command::new("/usr/bin/defaults").args(["read", "-g", "AppleInterfaceStyle"]).output().is_ok_and(|o| o.stdout.starts_with(b"Dark"))
 }
 
 fn pause(receiver: &Receiver<()>, seconds: u64) {
@@ -277,6 +298,9 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             });
         if let Some(icon) = app.default_window_icon() {
             tray = tray.icon(icon.clone());
+        }
+        if cfg!(target_os = "macos") {
+            tray = tray.icon(Image::new_owned(trayicon::mark(Level::Unknown, dark_menu_bar()), trayicon::MARK as u32, trayicon::MARK as u32));
         }
         tray.build(app)?;
     }

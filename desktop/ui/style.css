@@ -16,6 +16,9 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: var(--window); color: var(--text); font: 14px/1.4 "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, Ubuntu, Cantarell, sans-serif; user-select: none; cursor: default; }
 body.panel-window { background: var(--background); overflow-x: hidden; }
+/* sul Mac la finestra è trasparente: sotto c'è lo sfondo sfocato di sistema */
+html.glass, .glass body { background: transparent; }
+.glass #app.quick { background: color-mix(in srgb, var(--background) 72%, transparent); border: 1px solid var(--line); border-radius: 14px; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: inherit; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 svg { display: block; }

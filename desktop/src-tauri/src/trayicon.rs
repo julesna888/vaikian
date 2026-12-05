@@ -83,6 +83,38 @@ pub fn dot(pixels: &mut [u8], width: usize, level: Level) {
     }
 }
 
+/// Lato in pixel del segno nella barra del Mac (18 punti, doppia densità).
+pub const MARK: usize = 36;
+
+/// Il segno della barra del Mac: la V senza riquadro e la stella del colore di stato (porting di `markImage`).
+pub fn mark(level: Level, dark_bar: bool) -> Vec<u8> {
+    let point = |x: f32, y: f32| ((x - 90.0) * 0.078, (y - 95.0) * 0.078 + 1.0);
+    let v = [point(112.0, 163.0), point(172.0, 268.0), point(238.0, 196.0)];
+    let star = point(262.0, 143.0);
+    let ink = if dark_bar { [0xFF; 3] } else { [0x1D; 3] };
+    let near = |p: (f32, f32), a: (f32, f32), b: (f32, f32)| {
+        let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+        let t = (((p.0 - a.0) * dx + (p.1 - a.1) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
+        (p.0 - a.0 - t * dx).hypot(p.1 - a.1 - t * dy) <= 1.7
+    };
+    let mut pixels = vec![0; MARK * MARK * 4];
+    for (i, pixel) in pixels.chunks_mut(4).enumerate() {
+        // 4×4 campioni per pixel, per i bordi morbidi
+        let (mut inside, mut starred) = (0u32, 0u32);
+        for s in 0..16 {
+            let p = (((i % MARK) as f32 + (s % 4) as f32 / 4.0 + 0.125) / 2.0, ((i / MARK) as f32 + (s / 4) as f32 / 4.0 + 0.125) / 2.0);
+            if (p.0 - star.0).abs().cbrt() + (p.1 - star.1).abs().cbrt() <= 4f32.cbrt() {
+                starred += 1;
+            } else if near(p, v[0], v[1]) || near(p, v[1], v[2]) {
+                inside += 1;
+            }
+        }
+        let rgb = if starred > inside { [color(level)[0], color(level)[1], color(level)[2]] } else { ink };
+        pixel.copy_from_slice(&[rgb[0], rgb[1], rgb[2], ((inside + starred) * 255 / 16) as u8]);
+    }
+    pixels
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -120,5 +152,15 @@ mod tests {
         assert!(calm.iter().all(|&b| b == 0));
         dot(&mut calm, 32, Level::Warning);
         assert!(calm.iter().any(|&b| b != 0));
+    }
+
+    #[test]
+    fn mac_mark_has_no_square_and_a_colored_star() {
+        let light = mark(Level::Danger, false);
+        assert_eq!(light.len(), MARK * MARK * 4);
+        assert_eq!(light[3], 0); // angolo trasparente: niente riquadro
+        assert!(light.chunks(4).any(|p| p == color(Level::Danger)));
+        assert!(light.chunks(4).any(|p| p == [0x1D, 0x1D, 0x1D, 0xFF]));
+        assert!(mark(Level::Calm, true).chunks(4).any(|p| p == [0xFF; 4]));
     }
 }

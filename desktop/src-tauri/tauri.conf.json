@@ -5,6 +5,7 @@
   "build": { "frontendDist": "../ui" },
   "app": {
     "withGlobalTauri": true,
+    "macOSPrivateApi": true,
     "windows": [
       { "label": "panel", "url": "index.html", "title": "VAIKIAN", "width": 340, "height": 360, "visible": false, "decorations": false, "resizable": false, "skipTaskbar": true, "alwaysOnTop": true, "maximizable": false, "minimizable": false }
     ],
