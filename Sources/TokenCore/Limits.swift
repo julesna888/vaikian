@@ -23,7 +23,11 @@ public func parseUsage(_ result: String, now: Date) -> Limits {
         let reset = String(result[r])
         return Limit(percent: percent, reset: reset, resetDate: resetDate(reset, now: now))
     }
-    return Limits(session: limit("Current session"), week: limit("Current week (all models)"))
+    let week = limit("Current week (all models)")
+    // Senza una finestra aperta Claude omette la riga delle 5 ore: vale zero, e la card le mostra entrambe.
+    // Se la riga c'è ma non si legge, il formato è cambiato: meglio non inventare.
+    let idle = week != nil && !result.contains("Current session")
+    return Limits(session: idle ? Limit(percent: 0, reset: "—", resetDate: nil) : limit("Current session"), week: week)
 }
 
 /// "Dec 3 at 6pm (Europe/Rome)": l'anno non c'è, si deduce da `now`.

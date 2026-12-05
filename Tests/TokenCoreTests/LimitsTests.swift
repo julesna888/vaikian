@@ -20,7 +20,11 @@ final class LimitsTests: XCTestCase {
 
     func testNewYearAndMissingRows() {
         let l = parseUsage("Current week (all models): 3% used · resets Jan 2 at 6pm (Europe/Rome)", now: now)
-        XCTAssertNil(l.session)
+        // senza finestra aperta Claude non manda la riga delle 5 ore: è a zero, non sconosciuta
+        XCTAssertEqual(l.session?.percent, 0)
+        XCTAssertEqual(l.session?.reset, "—")
+        XCTAssertNil(l.session?.resetDate)
+        XCTAssertNil(parseUsage("Current session: formato nuovo\nCurrent week (all models): 3% used · resets Jan 2 at 6pm (Europe/Rome)", now: now).session)
         XCTAssertEqual(l.week?.resetDate, ISO8601DateFormatter().date(from: "2027-01-02T17:00:00Z"))
         let none = parseUsage("boh", now: now)
         XCTAssertNil(none.session)
