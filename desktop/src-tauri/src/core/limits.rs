@@ -247,16 +247,31 @@ pub fn fetch_usage() -> Option<Limits> {
     Limits::some(limits.session, limits.week)
 }
 
+/// Cartella con finti `open` e `xdg-open` che falliscono. Sta sotto la cartella utente e solo lui può
+/// scriverci: in `/tmp`, su Linux, un altro utente potrebbe metterci i suoi programmi e farli eseguire.
+#[cfg(unix)]
+fn browser_blocker(parent: &Path) -> Option<PathBuf> {
+    use std::os::unix::fs::{symlink, DirBuilderExt, PermissionsExt};
+    let folder = parent.join("noopen");
+    std::fs::DirBuilder::new().recursive(true).mode(0o700).create(&folder).ok()?;
+    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o700)).ok()?;
+    for name in ["open", "xdg-open"] {
+        let link = folder.join(name);
+        let _ = symlink("/usr/bin/false", &link);
+        // senza il blocco al suo posto, `agy` non si avvia
+        if std::fs::read_link(&link).ok()? != Path::new("/usr/bin/false") {
+            return None;
+        }
+    }
+    Some(folder)
+}
+
 /// `agy` non deve mai aprire il browser da solo: nel suo PATH i comandi che lo aprono falliscono.
 #[cfg(unix)]
 pub fn fetch_antigravity_usage(binary: &Path) -> Option<Limits> {
-    let shim = std::env::temp_dir().join("vaikian-noopen");
-    let _ = std::fs::create_dir_all(&shim);
-    for name in ["open", "xdg-open"] {
-        let _ = std::os::unix::fs::symlink("/usr/bin/false", shim.join(name));
-    }
+    let blocker = browser_blocker(&home().join(".cache/vaikian"))?;
     let mut environment = environment();
-    let path = format!("{}:{}:/bin", shim.display(), binary.parent()?.display());
+    let path = format!("{}:{}:/bin", blocker.display(), binary.parent()?.display());
     environment.insert("PATH".into(), path);
     environment.insert("BROWSER".into(), "/usr/bin/false".into());
     environment.insert("AGY_CLI_DISABLE_AUTO_UPDATE".into(), "true".into());
@@ -326,6 +341,19 @@ mod tests {
         assert_eq!(forecast(&[(at(0), 20), (at(10), 30)], Some(at(60))), Safe);
         assert_eq!(forecast(&[(at(0), 20), (at(10), 20)], None), Safe);
         assert_eq!(forecast(&[(at(0), 50), (at(10), 5)], None), Measuring);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn browser_blocker_is_private_and_refuses_strangers() {
+        use std::os::unix::fs::PermissionsExt;
+        let parent = crate::core::test_dir("noopen");
+        let folder = browser_blocker(&parent).unwrap();
+        assert_eq!(std::fs::metadata(&folder).unwrap().permissions().mode() & 0o777, 0o700);
+        assert!(browser_blocker(&parent).is_some()); // la seconda volta riusa i collegamenti
+        std::fs::remove_file(folder.join("open")).unwrap();
+        std::fs::write(folder.join("open"), "intruso").unwrap();
+        assert!(browser_blocker(&parent).is_none());
     }
 
     #[cfg(unix)]
