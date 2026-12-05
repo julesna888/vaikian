@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::SystemTime;
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -157,6 +158,32 @@ pub fn dedup(calls: impl IntoIterator<Item = Call>) -> Vec<Call> {
     out
 }
 
+/// Un file da rileggere.
+struct Job {
+    path: PathBuf,
+    size: u64,
+    is_agent: bool,
+    file: LogFile,
+}
+
+/// Legge i file su più core. Al massimo quattro, e uno resta libero: l'app non deve farsi sentire.
+fn read_all(jobs: &mut [Job], is_codex: bool) {
+    // prima i più grossi, così nessun core resta alla fine con il file più lungo
+    jobs.sort_by_key(|j| std::cmp::Reverse(j.size));
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let workers = cores.saturating_sub(1).clamp(1, 4).min(jobs.len());
+    let queue = Mutex::new(jobs.iter_mut());
+    std::thread::scope(|scope| {
+        for _ in 0..workers {
+            scope.spawn(|| loop {
+                let next = queue.lock().unwrap_or_else(|e| e.into_inner()).next();
+                let Some(job) = next else { break };
+                job.file.read(&job.path, job.is_agent, is_codex);
+            });
+        }
+    });
+}
+
 /// Tutti i file sotto `root`, senza seguire i collegamenti a cartelle.
 pub(crate) fn walk(root: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
@@ -211,7 +238,7 @@ impl LogFile {
         let size = handle.metadata().map(|m| m.len()).unwrap_or(0);
         if size < self.offset {
             // file riscritto: si riparte
-            *self = LogFile { session: std::mem::take(&mut self.session), ..Default::default() };
+            *self = LogFile { session: std::mem::take(&mut self.session), modified: self.modified, ..Default::default() };
         }
         if handle.seek(SeekFrom::Start(self.offset)).is_err() {
             return;
@@ -257,25 +284,36 @@ impl Store for LogStore {
         let mut calls = Vec::new();
         let mut sessions: HashMap<String, String> = HashMap::new();
         let mut prompts = Vec::new();
+        let mut found = Vec::new();
+        let mut jobs = Vec::new();
         for path in walk(&self.root) {
             if path.extension().is_none_or(|e| e != "jsonl") {
                 continue;
             }
-            let Ok(modified) = fs::metadata(&path).and_then(|m| m.modified()) else { continue };
+            let Ok(meta) = fs::metadata(&path) else { continue };
+            let Ok(modified) = meta.modified() else { continue };
             if DateTime::<Utc>::from(modified) < since {
                 continue;
             }
-            let file = self.cache.entry(path.clone()).or_default();
-            if file.modified != Some(modified) {
-                let parts: Vec<String> = path.iter().map(|c| c.to_string_lossy().into_owned()).collect();
-                let agents = parts.iter().rposition(|p| p == "subagents").filter(|&i| i > 0);
-                file.session = match agents {
-                    Some(i) => parts[i - 1].clone(),
-                    None => path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default(),
-                };
-                file.read(&path, agents.is_some(), self.is_codex);
-                file.modified = Some(modified);
+            found.push(path.clone());
+            if self.cache.get(&path).and_then(|f| f.modified) == Some(modified) {
+                continue;
             }
+            let mut file = self.cache.remove(&path).unwrap_or_default();
+            let parts: Vec<String> = path.iter().map(|c| c.to_string_lossy().into_owned()).collect();
+            let agents = parts.iter().rposition(|p| p == "subagents").filter(|&i| i > 0);
+            file.session = match agents {
+                Some(i) => parts[i - 1].clone(),
+                None => path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default(),
+            };
+            file.modified = Some(modified);
+            jobs.push(Job { path, size: meta.len(), is_agent: agents.is_some(), file });
+        }
+        read_all(&mut jobs, self.is_codex);
+        self.cache.extend(jobs.into_iter().map(|j| (j.path, j.file)));
+        // i risultati si uniscono sempre nello stesso ordine, qualunque core abbia finito prima
+        for path in found {
+            let Some(file) = self.cache.get(&path) else { continue };
             for call in &file.calls {
                 sessions.insert(call.id.clone(), file.session.clone());
             }
@@ -381,6 +419,21 @@ mod tests {
         let later = SystemTime::now() + std::time::Duration::from_secs(5);
         File::options().write(true).open(&path).unwrap().set_modified(later).unwrap();
         assert_eq!(ids(store.load(DateTime::UNIX_EPOCH)), ["a", "b"]);
+    }
+
+    /// Tanti file letti in parallelo: nessuno perso, nessuno contato due volte, anche rileggendo.
+    #[test]
+    fn store_reads_many_files_in_parallel() {
+        let root = test_dir("parallel");
+        for i in 0..40 {
+            fs::write(root.join(format!("s{i}.jsonl")), format!("{}\n", assistant(&format!("r{i}"), 1, 1, 0, 0))).unwrap();
+        }
+        let mut store = LogStore::new(&root, false);
+        for _ in 0..2 {
+            let loaded = store.load(DateTime::UNIX_EPOCH);
+            assert_eq!(loaded.calls.len(), 40);
+            assert!(loaded.calls.iter().all(|(session, call)| session[1..] == call.id[1..]));
+        }
     }
 
     /// Una riga più lunga del blocco di lettura (1 MB) resta intera.
