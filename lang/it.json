@@ -110,5 +110,14 @@
   "demo.folder.2": "app-ricette",
   "tip.folder": "progetto {0}",
   "tip.when": "ultima richiesta alle {0}",
-  "demo.title": "Sito del negozio"
+  "demo.title": "Sito del negozio",
+  "welcome.text.desktop": "Monitora i tuoi assistenti AI, direttamente nella barra di sistema.",
+  "set.bar.desktop": "Icona nella barra",
+  "menu.bar.desktop": "Accanto all'icona mostra",
+  "set.login.text.desktop": "VAIKIAN parte da solo quando accendi il computer.",
+  "page.impact.text.desktop": "Quanto pesano adesso sul tuo computer gli assistenti aperti.",
+  "impact.heavy.desktop": "Il computer è sotto sforzo",
+  "impact.cpu.text.desktop": "di tutta la potenza del computer",
+  "tray.panel": "Apri pannello",
+  "antigravity.windows": "Su Windows la quota di Antigravity non viene chiesta."
 }

@@ -17,6 +17,11 @@ pub use others::*;
 pub use stats::*;
 pub use tools::*;
 
+/// La cartella utente, per accorciare i percorsi con `~`.
+pub fn home_folder() -> String {
+    limits::home().to_string_lossy().into_owned()
+}
+
 #[cfg(test)]
 pub(crate) fn test_dir(name: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("vaikian-{name}-{}", std::process::id()));

@@ -110,5 +110,14 @@
   "demo.folder.2": "recipe-app",
   "tip.folder": "project {0}",
   "tip.when": "last request at {0}",
-  "demo.title": "Shop website"
+  "demo.title": "Shop website",
+  "welcome.text.desktop": "Monitor your AI assistants, right from the system tray.",
+  "set.bar.desktop": "Tray icon",
+  "menu.bar.desktop": "Next to the icon show",
+  "set.login.text.desktop": "VAIKIAN starts by itself when you turn on your computer.",
+  "page.impact.text.desktop": "How much your open assistants weigh on your computer right now.",
+  "impact.heavy.desktop": "Your computer is working hard",
+  "impact.cpu.text.desktop": "of the computer’s total power",
+  "tray.panel": "Open panel",
+  "antigravity.windows": "On Windows the Antigravity quota is not requested."
 }

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "VAIKIAN",
+  "identifier": "io.github.julesna888.vaikian",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      { "label": "panel", "url": "index.html", "title": "VAIKIAN", "width": 340, "height": 360, "visible": false, "decorations": false, "resizable": false, "skipTaskbar": true, "alwaysOnTop": true, "maximizable": false, "minimizable": false }
+    ],
+    "security": { "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost" }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "appimage", "deb"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico", "icons/icon.png"],
+    "category": "DeveloperTool",
+    "shortDescription": "AI coding assistants' limits and token usage in the system tray",
+    "license": "MIT",
+    "publisher": "julesna888",
+    "homepage": "https://github.com/julesna888/vaikian"
+  }
+}
