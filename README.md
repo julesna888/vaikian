@@ -24,6 +24,8 @@
 
 ### Download
 
+> **macOS only for now.** There is no Windows or Linux version yet.
+
 1. Get **`Vaikian-macOS.zip`** from the [latest release](https://github.com/julesna888/vaikian/releases/latest) and unzip it.
 2. Move **Vaikian.app** to Applications, right-click it, then **Open** (not notarized yet: macOS asks once).
 3. Pick your tools. Done. Apple Silicon and Intel, macOS 14+.
@@ -99,6 +101,8 @@ MIT
 <p align="center"><img src="docs/img/finestra-it.png" width="820" alt="Finestra Panoramica"></p>
 
 ### Scarica
+
+> **Per ora solo macOS.** La versione per Windows e Linux non c’è ancora.
 
 1. Prendi **`Vaikian-macOS.zip`** dall’[ultima release](https://github.com/julesna888/vaikian/releases/latest) e decomprimilo.
 2. Sposta **Vaikian.app** in Applicazioni, tasto destro, poi **Apri** (non è ancora notarizzata: macOS lo chiede una volta).
