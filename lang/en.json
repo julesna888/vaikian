@@ -140,5 +140,10 @@
   "update.checking": "Checking…",
   "update.latest": "You are up to date",
   "update.error": "Check failed. Try again.",
-  "update.download": "Download version {0}"
+  "update.download": "Download version {0}",
+  "limit.month": "Monthly limit",
+  "short.month": "month",
+  "card.of.month": "of the month",
+  "card.month": "Month: {0}%",
+  "forecast.ends.month": "At this pace the month runs out {0}"
 }

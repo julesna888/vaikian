@@ -29,10 +29,9 @@ impl CodexReading {
                 }
             })
         };
-        Limits::some(
-            limit(self.windows.iter().find(|w| w.minutes <= 300)),
-            limit(self.windows.iter().find(|w| w.minutes > 300)),
-        )
+        let long = self.windows.iter().find(|w| w.minutes > 300);
+        let month = long.is_some_and(|w| w.minutes >= 28 * 24 * 60);
+        Limits::some(limit(self.windows.iter().find(|w| w.minutes <= 300)), limit(long)).map(|l| Limits { month, ..l })
     }
 }
 
@@ -123,5 +122,13 @@ mod tests {
         let limits = reading.unwrap().limits(DateTime::from_timestamp(1_800_000_000, 0).unwrap()).unwrap();
         assert_eq!(limits.session.unwrap().percent, 11);
         assert_eq!(limits.week.unwrap().percent, 0); // reset già passato
+    }
+
+    #[test]
+    fn a_thirty_day_window_is_a_month_not_a_week() {
+        let now = Utc::now();
+        let of = |minutes| CodexReading { time: now, windows: vec![Window { percent: 0.0, minutes, reset: None }] }.limits(now).unwrap();
+        assert!(of(43_200).month);
+        assert!(!of(10_080).month);
     }
 }

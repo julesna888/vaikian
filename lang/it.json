@@ -140,5 +140,10 @@
   "update.checking": "Controllo…",
   "update.latest": "Sei aggiornato",
   "update.error": "Controllo non riuscito. Riprova.",
-  "update.download": "Scarica la versione {0}"
+  "update.download": "Scarica la versione {0}",
+  "limit.month": "Limite mensile",
+  "short.month": "mese",
+  "card.of.month": "del mese",
+  "card.month": "Mese: {0}%",
+  "forecast.ends.month": "A questo ritmo il mese finisce {0}"
 }

@@ -19,11 +19,13 @@ pub struct Limit {
 pub struct Limits {
     pub session: Option<Limit>,
     pub week: Option<Limit>,
+    /// il limite lungo dura un mese, non una settimana (Codex con alcuni piani)
+    pub month: bool,
 }
 
 impl Limits {
     pub(crate) fn some(session: Option<Limit>, week: Option<Limit>) -> Option<Limits> {
-        (session.is_some() || week.is_some()).then_some(Limits { session, week })
+        (session.is_some() || week.is_some()).then_some(Limits { session, week, month: false })
     }
 }
 
@@ -47,7 +49,7 @@ pub fn parse_usage(result: &str, now: DateTime<Utc>) -> Limits {
     } else {
         limit("Current session")
     };
-    Limits { session, week }
+    Limits { session, week, month: false }
 }
 
 /// "Dec 3 at 6pm (Europe/Rome)": l'anno non c'è, si deduce da `now`.

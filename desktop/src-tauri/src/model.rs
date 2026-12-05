@@ -269,7 +269,8 @@ impl Model {
                     .into_iter()
                     .map(|(is_week, percent)| {
                         let ends = matches!(if is_week { week } else { session }, Forecast::EndsAt(_));
-                        let key = if is_week { "limit.week" } else { "limit.session" };
+                        let month = self.limits.get(&tool).is_some_and(|l| l.month);
+                        let key = if !is_week { "limit.session" } else if month { "limit.month" } else { "limit.week" };
                         Badge {
                             text: percent.clamp(0, 999).to_string(),
                             level: if ends { Level::Danger } else { level(Some(percent)) },
@@ -382,6 +383,7 @@ impl Model {
         let long = Tip { key: "tip.long", arg: Some(text("demo.title")), folder: Some(text("demo.folder.1")), last: Some(top[0].text.clone()), time: Some(now) };
         let hours = [1, 1, 0, 0, 0, 0, 1, 2, 3, 5, 8, 8, 6, 5, 7, 11, 16, 13, 9, 7, 4, 3, 2, 3].map(f64::from).to_vec();
         let limits = |session, week| Limits {
+            month: false,
             session: Some(Limit { percent: session, reset: String::new(), reset_date: Some(now + Duration::hours(2)) }),
             week: Some(Limit { percent: week, reset: String::new(), reset_date: Some(now + Duration::days(3)) }),
         };
@@ -416,7 +418,7 @@ mod tests {
 
     fn limits(session: i64, week: i64) -> Option<Limits> {
         let one = |percent| Some(Limit { percent, reset: "—".into(), reset_date: None });
-        Some(Limits { session: one(session), week: one(week) })
+        Some(Limits { session: one(session), week: one(week), month: false })
     }
 
     #[test]

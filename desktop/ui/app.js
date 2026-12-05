@@ -149,20 +149,21 @@ function card(tool) {
     return plain;
   }
   const weekly = !tool.limits?.session;
+  const long = tool.limits?.month ? "month" : "week";
   const limit = tool.limits?.session ?? tool.limits?.week;
   const forecast = weekly ? tool.week : tool.session;
   let danger = false, sentence = t("nodata", tool.short);
   if (limit) {
-    if (forecast.state === "endsAt") { sentence = t(weekly ? "forecast.ends.week" : "forecast.ends", when(forecast.date)); danger = true; }
+    if (forecast.state === "endsAt") { sentence = t(weekly ? `forecast.ends.${long}` : "forecast.ends", when(forecast.date)); danger = true; }
     else sentence = t(forecast.state === "safe" ? "forecast.safe" : "forecast.measuring");
   } else if (!tool.ready) sentence = t("reading");
   const tint = danger ? "--danger" : level(limit?.percent);
   const open = ui.open.has(tool.id) && tool.limits;
   const el = h("button", { class: `card ${open ? "open" : ""}`, "data-k": tool.id, "aria-expanded": String(!!open), title: t("a11y.card"), onclick: () => { ui.open[ui.open.has(tool.id) ? "delete" : "add"](tool.id); render(); } },
-    head(limit && span("small dim", t(weekly ? "short.week" : "short.session")), span("grow"), span("big num", limit ? `${limit.percent}%` : "—"), icon("chevron", 14)),
+    head(limit && span("small dim", t(weekly ? `short.${long}` : "short.session")), span("grow"), span("big num", limit ? `${limit.percent}%` : "—"), icon("chevron", 14)),
     meter((limit?.percent ?? 0) / 100, tint),
     div(`row ${danger ? "danger" : ""}`, icon(danger ? "warn" : "clock"), span("grow", sentence)),
-    open && [h("hr"), tool.limits.session && limitRow(t("limit.session"), tool.limits.session, tool.session), tool.limits.week && limitRow(t("limit.week"), tool.limits.week, tool.week)]);
+    open && [h("hr"), tool.limits.session && limitRow(t("limit.session"), tool.limits.session, tool.session), tool.limits.week && limitRow(t(`limit.${long}`), tool.limits.week, tool.week)]);
   el.style.setProperty("--tint", `var(${tint})`);
   return el;
 }
@@ -213,10 +214,11 @@ function quickPanel() {
 function toolCard(tool) {
   const session = tool.limits?.session;
   const limit = session ?? tool.limits?.week;
+  const long = tool.limits?.month ? "month" : "week";
   const publishes = tool.publishesLimits;
   const alive = publishes ? !!limit : tool.calls > 0;
   const big = publishes ? (limit ? `${limit.percent}%` : "—") : compact(tool.tokens);
-  const unit = publishes ? t(!session && limit ? "card.of.week" : "card.of.session") : t("card.tokens");
+  const unit = publishes ? t(!session && limit ? `card.of.${long}` : "card.of.session") : t("card.tokens");
   let note = t("reading"), danger = false;
   if (tool.ready) {
     if (!publishes) note = t("tokens.today", tool.calls);
@@ -224,13 +226,13 @@ function toolCard(tool) {
     else note = limit.resetDate ? t("reset.in", timeLeft(limit.resetDate)) : limit.reset === "—" ? t("limit.expired") : t("limit.reset", limit.reset);
   }
   const forecast = session ? tool.session : tool.week;
-  if (publishes && forecast.state === "endsAt") { note = t(session ? "forecast.ends" : "forecast.ends.week", when(forecast.date)); danger = true; }
+  if (publishes && forecast.state === "endsAt") { note = t(session ? "forecast.ends" : `forecast.ends.${long}`, when(forecast.date)); danger = true; }
   return div("panel col",
     div("row", badge(tool.id, 24), span("bold", tool.name), beta(tool), span("grow"), h("span", { class: `dot ${alive ? "live" : ""}`, title: t(alive ? "card.live" : "card.idle") })),
     div("row base", span("huge num", big), span("dim", unit)),
     publishes && meter((limit?.percent ?? 0) / 100, danger ? "--danger" : level(limit?.percent)),
     h("div", { class: `row ${danger ? "danger" : ""}`, title: note }, icon(danger ? "warn" : "clock"), span("grow cut", note)),
-    session && tool.limits.week && div("small dim", t("card.week", tool.limits.week.percent)));
+    session && tool.limits.week && div("small dim", t(`card.${long}`, tool.limits.week.percent)));
 }
 
 function overview() {
