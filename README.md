@@ -5,9 +5,15 @@
 <p align="center"><b>How much AI have you got left?</b> · <i>Quanta AI ti resta?</i></p>
 
 <p align="center">
-  <a href="https://github.com/julesna888/vaikian/releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/julesna888/vaikian?label=download&style=for-the-badge&color=9468f5"></a>
+  <a href="https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Windows-setup.exe"><img alt="Download for Windows (preview)" src="https://img.shields.io/badge/Download-Windows%20(preview)-9468f5?style=for-the-badge"></a>
+  <a href="https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Linux.AppImage"><img alt="Download for Linux (preview)" src="https://img.shields.io/badge/Download-Linux%20(preview)-9468f5?style=for-the-badge"></a>
+  <a href="https://github.com/julesna888/vaikian/releases/latest"><img alt="Download for macOS" src="https://img.shields.io/github/v/release/julesna888/vaikian?label=download%20macOS&style=for-the-badge&color=9468f5"></a>
+</p>
+
+<p align="center"><b>Nothing to compile: click and run.</b> · <i>Non serve compilare: clicca e avvia.</i></p>
+
+<p align="center">
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-15112a?style=for-the-badge">
-  <img alt="Windows and Linux preview" src="https://img.shields.io/badge/Windows%20%C2%B7%20Linux-preview-9468f5?style=for-the-badge">
   <img alt="100% local" src="https://img.shields.io/badge/100%25-local-9468f5?style=for-the-badge">
   <img alt="MIT" src="https://img.shields.io/badge/license-MIT-15112a?style=for-the-badge">
 </p>
@@ -35,10 +41,10 @@
 
 #### Windows and Linux (preview)
 
-> Built and tested automatically on GitHub, **not yet tried on a real Windows or Linux computer**. Not part of a release yet.
+> Built and tested automatically on GitHub, **not yet fully tried on real Windows or Linux computers**. **You don’t need to clone or compile anything.**
 
-1. Open the latest successful [desktop build](https://github.com/julesna888/vaikian/actions/workflows/desktop.yml) (GitHub sign-in needed) and download **`VAIKIAN-Windows`** or **`VAIKIAN-Linux`**.
-2. Windows: run the `.exe`. It is not signed, so SmartScreen warns you. Linux: install the `.deb`, or make the `.AppImage` executable and run it.
+1. Windows: download [**the installer**](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Windows-setup.exe), or the [**portable `.exe`**](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Windows-portable.exe) that runs without installing. No GitHub account needed.
+2. Not signed, so SmartScreen may warn you: **More info → Run anyway**. Linux: [`.deb`](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Linux.deb), or make the [`.AppImage`](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Linux.AppImage) executable and run it. All files: [preview release](https://github.com/julesna888/vaikian/releases/tag/desktop-v1.2.0-preview).
 3. Windows draws the numbers into two tray icons (bar at the bottom: 5 hours, at the top: week); drag them out of the hidden icons. On Linux open the panel from the icon’s menu; GNOME needs the AppIndicator extension.
 
 Data folders and what is still unverified: [desktop notes](desktop/README.md) (Italian). On Windows the Antigravity quota is not requested. The “tested” marks below refer to the Mac app.
@@ -133,10 +139,10 @@ MIT
 
 #### Windows e Linux (anteprima)
 
-> Costruita e provata in automatico su GitHub, **mai ancora provata su un computer Windows o Linux vero**. Non fa ancora parte di una release.
+> Costruita e provata in automatico su GitHub, **non ancora provata a fondo su computer Windows o Linux veri**. **Non serve clonare né compilare niente.**
 
-1. Apri l’ultima [build desktop](https://github.com/julesna888/vaikian/actions/workflows/desktop.yml) riuscita (serve l’accesso a GitHub) e scarica **`VAIKIAN-Windows`** o **`VAIKIAN-Linux`**.
-2. Windows: avvia il `.exe`. Non è firmato, quindi SmartScreen avvisa. Linux: installa il `.deb`, oppure rendi eseguibile l’`.AppImage` e avvialo.
+1. Windows: scarica [**l’installer**](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Windows-setup.exe), oppure l’[**`.exe` portatile**](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Windows-portable.exe) che si avvia senza installare. Non serve un account GitHub.
+2. Non è firmato, quindi SmartScreen può avvisare: **Ulteriori informazioni → Esegui comunque**. Linux: [`.deb`](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Linux.deb), oppure rendi eseguibile l’[`.AppImage`](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Linux.AppImage) e avvialo. Tutti i file: [release di anteprima](https://github.com/julesna888/vaikian/releases/tag/desktop-v1.2.0-preview).
 3. Windows disegna i numeri in due icone nella barra (filo in basso: 5 ore, in alto: settimana); trascinale fuori dalle icone nascoste. Su Linux il pannello si apre dal menu dell’icona; GNOME richiede l’estensione AppIndicator.
 
 Cartelle dei dati e cosa non è verificato: [note desktop](desktop/README.md). Su Windows la quota di Antigravity non viene chiesta. I segni “provato” qui sotto valgono per l’app Mac.
