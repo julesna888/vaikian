@@ -125,13 +125,26 @@ fn command(path: &Path) -> Command {
     command
 }
 
+/// Crea (se serve) una cartella in cui, su Unix, può scrivere solo l'utente.
+fn private_folder(path: PathBuf) -> Option<PathBuf> {
+    let mut builder = std::fs::DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    builder.create(&path).ok()?;
+    #[cfg(unix)]
+    std::fs::set_permissions(&path, std::os::unix::fs::PermissionsExt::from_mode(0o700)).ok()?;
+    Some(path)
+}
+
 /// Esegue un comando; None se non parte, fallisce o supera il tempo.
 pub(crate) fn run_command(path: &Path, arguments: &[&str], environment: &HashMap<String, String>, timeout: std::time::Duration) -> Option<Vec<u8>> {
     let mut child = command(path)
         .args(arguments)
         .env_clear()
         .envs(environment)
-        .current_dir(std::env::temp_dir())
+        // mai in /tmp: `claude` leggerebbe impostazioni lasciate lì da altri utenti, comandi compresi
+        .current_dir(private_folder(home().join(".cache/vaikian/run"))?)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -251,10 +264,8 @@ pub fn fetch_usage() -> Option<Limits> {
 /// scriverci: in `/tmp`, su Linux, un altro utente potrebbe metterci i suoi programmi e farli eseguire.
 #[cfg(unix)]
 fn browser_blocker(parent: &Path) -> Option<PathBuf> {
-    use std::os::unix::fs::{symlink, DirBuilderExt, PermissionsExt};
-    let folder = parent.join("noopen");
-    std::fs::DirBuilder::new().recursive(true).mode(0o700).create(&folder).ok()?;
-    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o700)).ok()?;
+    use std::os::unix::fs::symlink;
+    let folder = private_folder(parent.join("noopen"))?;
     for name in ["open", "xdg-open"] {
         let link = folder.join(name);
         let _ = symlink("/usr/bin/false", &link);
@@ -354,6 +365,16 @@ mod tests {
         std::fs::remove_file(folder.join("open")).unwrap();
         std::fs::write(folder.join("open"), "intruso").unwrap();
         assert!(browser_blocker(&parent).is_none());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn commands_run_in_a_private_folder() {
+        use std::os::unix::fs::PermissionsExt;
+        let out = run_command(Path::new("/bin/pwd"), &[], &HashMap::new(), std::time::Duration::from_secs(5)).unwrap();
+        let folder = PathBuf::from(String::from_utf8_lossy(&out).trim());
+        assert!(folder.ends_with(".cache/vaikian/run"), "{folder:?}");
+        assert_eq!(std::fs::metadata(folder).unwrap().permissions().mode() & 0o777, 0o700);
     }
 
     #[cfg(unix)]
