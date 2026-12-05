@@ -135,5 +135,10 @@
   "model.limit.calls": "Chiamate al mese",
   "model.limit.tokens": "Token al mese",
   "model.empty": "Nessun modello trovato nelle chat recenti.",
-  "model.note": "Il budget lo scrivi tu: è una stima dalle chat su questo computer, non il saldo del fornitore."
+  "model.note": "Il budget lo scrivi tu: è una stima dalle chat su questo computer, non il saldo del fornitore.",
+  "update.check": "Controlla aggiornamenti",
+  "update.checking": "Controllo…",
+  "update.latest": "Sei aggiornato",
+  "update.error": "Controllo non riuscito. Riprova.",
+  "update.download": "Scarica la versione {0}"
 }

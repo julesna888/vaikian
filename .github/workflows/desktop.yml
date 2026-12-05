@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         # Ubuntu non troppo nuovo: l'AppImage gira anche sulle distribuzioni meno recenti
-        os: [windows-latest, ubuntu-22.04]
+        os: [windows-latest, ubuntu-22.04, macos-latest]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -36,7 +36,14 @@ jobs:
       # se la cache lo contiene già, reinstallarlo darebbe errore
       - run: cargo tauri --version || cargo install tauri-cli --version "^2" --locked
         shell: bash
-      - run: cargo tauri build
+      - if: runner.os != 'macOS'
+        run: cargo tauri build
+      # un solo programma per Mac Intel e Apple Silicon
+      - if: runner.os == 'macOS'
+        run: |
+          rustup target add x86_64-apple-darwin aarch64-apple-darwin
+          cargo tauri build --target universal-apple-darwin --bundles app
+          ditto -c -k --keepParent target/universal-apple-darwin/release/bundle/macos/VAIKIAN.app target/Vaikian-macOS.zip
       # lo stesso programma, avviabile senza installarlo
       - if: runner.os == 'Windows'
         run: cp target/release/vaikian.exe target/release/VAIKIAN-portable.exe
@@ -50,3 +57,4 @@ jobs:
             desktop/src-tauri/target/release/bundle/appimage/*.AppImage
             desktop/src-tauri/target/release/bundle/deb/*.deb
             desktop/src-tauri/target/release/VAIKIAN-portable.exe
+            desktop/src-tauri/target/Vaikian-macOS.zip

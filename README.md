@@ -5,8 +5,8 @@
 <p align="center"><b>How much AI have you got left?</b> · <i>Quanta AI ti resta?</i></p>
 
 <p align="center">
-  <a href="https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Windows-setup.exe"><img alt="Download for Windows (preview)" src="https://img.shields.io/badge/Download-Windows%20(preview)-9468f5?style=for-the-badge"></a>
-  <a href="https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Linux.AppImage"><img alt="Download for Linux (preview)" src="https://img.shields.io/badge/Download-Linux%20(preview)-9468f5?style=for-the-badge"></a>
+  <a href="https://github.com/julesna888/vaikian/releases/latest/download/VAIKIAN-Windows-setup.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-Windows-9468f5?style=for-the-badge"></a>
+  <a href="https://github.com/julesna888/vaikian/releases/latest/download/VAIKIAN-Linux.AppImage"><img alt="Download for Linux" src="https://img.shields.io/badge/Download-Linux-9468f5?style=for-the-badge"></a>
   <a href="https://github.com/julesna888/vaikian/releases/latest"><img alt="Download for macOS" src="https://img.shields.io/github/v/release/julesna888/vaikian?label=download%20macOS&style=for-the-badge&color=9468f5"></a>
 </p>
 
@@ -36,18 +36,18 @@
 #### macOS
 
 1. Get **`Vaikian-macOS.zip`** from the [latest release](https://github.com/julesna888/vaikian/releases/latest) and unzip it.
-2. Move **Vaikian.app** to Applications, right-click it, then **Open** (not notarized yet: macOS asks once).
-3. Pick your tools. Done. Apple Silicon and Intel, macOS 14+.
+2. Move **VAIKIAN.app** to Applications, right-click it, then **Open** (not notarized yet: macOS asks once).
+3. Pick your tools. Done. Apple Silicon and Intel. Since 1.3.0 Mac, Windows and Linux run the same app: **Settings → Check for updates** contacts GitHub only when you click it.
 
-#### Windows and Linux (preview)
+#### Windows and Linux
 
 > Built and tested automatically on GitHub, **tried on a real Windows computer with Claude Code and Qwen Code: everything works**. Other tools on Windows, and Linux, are not yet tried on a real computer. **You don’t need to clone or compile anything.**
 
-1. Windows: download [**the installer**](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Windows-setup.exe), or the [**portable `.exe`**](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Windows-portable.exe) that runs without installing. No GitHub account needed.
-2. Not signed, so SmartScreen may warn you: **More info → Run anyway**. Linux: [`.deb`](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Linux.deb), or make the [`.AppImage`](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Linux.AppImage) executable and run it. All files: [preview release](https://github.com/julesna888/vaikian/releases/tag/desktop-v1.2.0-preview).
+1. Windows: download [**the installer**](https://github.com/julesna888/vaikian/releases/latest/download/VAIKIAN-Windows-setup.exe), or the [**portable `.exe`**](https://github.com/julesna888/vaikian/releases/latest/download/VAIKIAN-Windows-portable.exe) that runs without installing. No GitHub account needed.
+2. Not signed, so SmartScreen may warn you: **More info → Run anyway**. Linux: [`.deb`](https://github.com/julesna888/vaikian/releases/latest/download/VAIKIAN-Linux.deb), or make the [`.AppImage`](https://github.com/julesna888/vaikian/releases/latest/download/VAIKIAN-Linux.AppImage) executable and run it. All files: [latest release](https://github.com/julesna888/vaikian/releases/latest).
 3. Windows draws the numbers into two tray icons (bar at the bottom: 5 hours, at the top: week); drag them out of the hidden icons. On Linux open the panel from the icon’s menu; GNOME needs the AppIndicator extension.
 
-Data folders and what is still unverified: [desktop notes](desktop/README.md) (Italian). On Windows the Antigravity quota is not requested. The “tested” marks below refer to the Mac app; on Windows, Claude Code and Qwen Code have been tried.
+Data folders and what is still unverified: [desktop notes](desktop/README.md) (Italian). On Windows the Antigravity quota is not requested. The “tested” marks below come from the earlier native Mac app; on Windows, Claude Code and Qwen Code have been tried. Linux has not been tried on a real computer yet.
 
 ### Supported tools
 
@@ -107,7 +107,7 @@ It is open source: you can check every line. Token weight is an estimate (input 
 
 ### Build it yourself
 
-macOS (Windows and Linux: see [desktop notes](desktop/README.md)):
+The released app for all three systems is in `desktop/` ([notes](desktop/README.md)). The older native Mac app:
 
     git clone https://github.com/julesna888/vaikian && cd vaikian && ./build.sh
     swift test
@@ -134,18 +134,18 @@ MIT
 #### macOS
 
 1. Prendi **`Vaikian-macOS.zip`** dall’[ultima release](https://github.com/julesna888/vaikian/releases/latest) e decomprimilo.
-2. Sposta **Vaikian.app** in Applicazioni, tasto destro, poi **Apri** (non è ancora notarizzata: macOS lo chiede una volta).
-3. Scegli i tuoi strumenti. Fatto. Apple Silicon e Intel, macOS 14+.
+2. Sposta **VAIKIAN.app** in Applicazioni, tasto destro, poi **Apri** (non è ancora notarizzata: macOS lo chiede una volta).
+3. Scegli i tuoi strumenti. Fatto. Apple Silicon e Intel. Dalla 1.3.0 Mac, Windows e Linux usano la stessa app: **Impostazioni → Controlla aggiornamenti** contatta GitHub solo quando premi.
 
-#### Windows e Linux (anteprima)
+#### Windows e Linux
 
 > Costruita e provata in automatico su GitHub, **provata su un computer Windows vero con Claude Code e Qwen Code: funziona tutto**. Gli altri strumenti su Windows, e Linux, non sono ancora provati su un computer vero. **Non serve clonare né compilare niente.**
 
-1. Windows: scarica [**l’installer**](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Windows-setup.exe), oppure l’[**`.exe` portatile**](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Windows-portable.exe) che si avvia senza installare. Non serve un account GitHub.
-2. Non è firmato, quindi SmartScreen può avvisare: **Ulteriori informazioni → Esegui comunque**. Linux: [`.deb`](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Linux.deb), oppure rendi eseguibile l’[`.AppImage`](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Linux.AppImage) e avvialo. Tutti i file: [release di anteprima](https://github.com/julesna888/vaikian/releases/tag/desktop-v1.2.0-preview).
+1. Windows: scarica [**l’installer**](https://github.com/julesna888/vaikian/releases/latest/download/VAIKIAN-Windows-setup.exe), oppure l’[**`.exe` portatile**](https://github.com/julesna888/vaikian/releases/latest/download/VAIKIAN-Windows-portable.exe) che si avvia senza installare. Non serve un account GitHub.
+2. Non è firmato, quindi SmartScreen può avvisare: **Ulteriori informazioni → Esegui comunque**. Linux: [`.deb`](https://github.com/julesna888/vaikian/releases/latest/download/VAIKIAN-Linux.deb), oppure rendi eseguibile l’[`.AppImage`](https://github.com/julesna888/vaikian/releases/latest/download/VAIKIAN-Linux.AppImage) e avvialo. Tutti i file: [ultima release](https://github.com/julesna888/vaikian/releases/latest).
 3. Windows disegna i numeri in due icone nella barra (filo in basso: 5 ore, in alto: settimana); trascinale fuori dalle icone nascoste. Su Linux il pannello si apre dal menu dell’icona; GNOME richiede l’estensione AppIndicator.
 
-Cartelle dei dati e cosa non è verificato: [note desktop](desktop/README.md). Su Windows la quota di Antigravity non viene chiesta. I segni “provato” qui sotto valgono per l’app Mac; su Windows sono stati provati Claude Code e Qwen Code.
+Cartelle dei dati e cosa non è verificato: [note desktop](desktop/README.md). Su Windows la quota di Antigravity non viene chiesta. I segni “provato” qui sotto vengono dalla vecchia app Mac nativa; su Windows sono stati provati Claude Code e Qwen Code. Linux non è ancora provato su un computer vero.
 
 ### Strumenti supportati
 
@@ -205,7 +205,7 @@ Per mostrare i limiti di un account diverso da quello del terminale:
 
 ### Compila da solo
 
-macOS (Windows e Linux: vedi le [note desktop](desktop/README.md)):
+L’app pubblicata per i tre sistemi è in `desktop/` ([note](desktop/README.md)). La vecchia app Mac nativa:
 
     git clone https://github.com/julesna888/vaikian && cd vaikian && ./build.sh
     swift test

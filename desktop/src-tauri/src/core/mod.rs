@@ -6,6 +6,7 @@ mod limits;
 mod logs;
 mod others;
 mod stats;
+mod update;
 mod tools;
 
 pub use chats::*;
@@ -15,6 +16,7 @@ pub use limits::*;
 pub use logs::*;
 pub use others::*;
 pub use stats::*;
+pub use update::check_update;
 pub use tools::*;
 
 /// La cartella utente, per accorciare i percorsi con `~`.

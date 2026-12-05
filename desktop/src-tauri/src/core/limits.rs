@@ -231,6 +231,24 @@ fn claude_from_shell() -> Option<PathBuf> {
     path.is_file().then_some(path)
 }
 
+/// Il `claude` dentro l'estensione di VS Code, per chi non ha installato quello da terminale.
+fn claude_from_vscode(home: &Path) -> Option<PathBuf> {
+    [".vscode", ".vscode-server", ".vscode-insiders"]
+        .iter()
+        .filter_map(|editor| std::fs::read_dir(home.join(editor).join("extensions")).ok())
+        .flat_map(|entries| entries.flatten())
+        .filter_map(|entry| {
+            let name = entry.file_name().into_string().ok()?;
+            let version = name.strip_prefix("anthropic.claude-code-")?.split('-').next()?;
+            let version: Vec<u32> = version.split('.').filter_map(|x| x.parse().ok()).collect();
+            let folder = entry.path().join("resources/native-binary");
+            let binary = names("claude").into_iter().map(|n| folder.join(n)).find(|p| p.is_file())?;
+            Some((version, binary))
+        })
+        .max()
+        .map(|(_, binary)| binary)
+}
+
 /// PATH con davanti `folder`: il comando trova i programmi installati accanto a sé (es. `node`).
 fn with_path(environment: &mut HashMap<String, String>, folder: &Path) {
     let old = std::env::var_os("PATH").unwrap_or_default();
@@ -242,7 +260,7 @@ fn with_path(environment: &mut HashMap<String, String>, folder: &Path) {
 }
 
 pub fn fetch_usage() -> Option<Limits> {
-    let claude = find_program("claude").or_else(claude_from_shell)?;
+    let claude = find_program("claude").or_else(claude_from_shell).or_else(|| claude_from_vscode(&home()))?;
     let mut environment = environment();
     // Chiavi ereditate dal terminale cambierebbero account.
     for key in ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CONFIG_DIR"] {
@@ -306,6 +324,19 @@ mod tests {
     }
     fn at(minutes: i64) -> DateTime<Utc> {
         now() + Duration::minutes(minutes)
+    }
+
+    #[test]
+    fn newest_vscode_claude() {
+        let home = std::env::temp_dir().join(format!("vaikian-vscode-{}", std::process::id()));
+        for version in ["2.1.9", "2.1.337"] {
+            let folder = home.join(format!(".vscode/extensions/anthropic.claude-code-{version}-linux-x64/resources/native-binary"));
+            std::fs::create_dir_all(&folder).unwrap();
+            std::fs::write(folder.join(&names("claude")[0]), "").unwrap();
+        }
+        let found = claude_from_vscode(&home).unwrap();
+        std::fs::remove_dir_all(&home).unwrap();
+        assert!(found.to_string_lossy().contains("2.1.337"));
     }
 
     #[test]

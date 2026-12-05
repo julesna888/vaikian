@@ -13,7 +13,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_opener::OpenerExt;
-use vaikian_lib::core::{fetch_antigravity_usage, fetch_usage, read_impact, Tool};
+use vaikian_lib::core::{check_update, fetch_antigravity_usage, fetch_usage, read_impact, Tool};
 use vaikian_lib::model::{strings, Badge, Level, Model, Reader, Settings, LOGO};
 use vaikian_lib::trayicon;
 
@@ -379,6 +379,21 @@ fn open_repo(app: AppHandle) {
     let _ = app.opener().open_url(REPO, None::<&str>);
 }
 
+/// `async`: la richiesta in rete non deve bloccare la finestra.
+#[tauri::command(async)]
+fn update_status(app: AppHandle) -> Value {
+    match check_update(&app.package_info().version.to_string()) {
+        Ok(Some(version)) => json!({ "state": "new", "version": version }),
+        Ok(None) => json!({ "state": "latest" }),
+        Err(()) => json!({ "state": "error" }),
+    }
+}
+
+#[tauri::command]
+fn open_releases(app: AppHandle) {
+    let _ = app.opener().open_url(format!("{REPO}/releases/latest"), None::<&str>);
+}
+
 #[tauri::command]
 fn fit_panel(app: AppHandle, height: f64) {
     let Some(panel) = app.get_webview_window("panel") else { return };
@@ -409,7 +424,34 @@ fn first_language() -> String {
     if set.is_some_and(|s| s.starts_with("it")) { "it".into() } else { "en".into() }
 }
 
+/// Su Linux, avviata da un terminale, riparte staccata: il terminale resta libero.
+#[cfg(target_os = "linux")]
+fn leave_terminal() {
+    use std::io::IsTerminal;
+    use std::os::unix::process::CommandExt;
+    use std::process::{Command, Stdio};
+    if !std::io::stdin().is_terminal() {
+        return;
+    }
+    let Ok(exe) = std::env::current_exe() else { return };
+    // in un AppImage `exe` sparisce quando questo processo esce: si rilancia il file AppImage
+    let inside_appimage = std::env::var_os("APPDIR").is_some_and(|d| exe.starts_with(d));
+    let program = std::env::var_os("APPIMAGE").filter(|_| inside_appimage).map_or(exe, PathBuf::from);
+    let started = Command::new(program)
+        .args(std::env::args_os().skip(1))
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .process_group(0)
+        .spawn();
+    if started.is_ok() {
+        std::process::exit(0);
+    }
+}
+
 fn main() {
+    #[cfg(target_os = "linux")]
+    leave_terminal();
     let (wake_chats, chats) = channel();
     let (wake_limits, limits) = channel();
     // dati finti per le immagini pubbliche: niente chat vere
@@ -419,7 +461,7 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_main(app, "overview")))
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![init, refresh, save_settings, impact, set_autostart, open_main, open_repo, fit_panel, hide_panel, quit])
+        .invoke_handler(tauri::generate_handler![init, refresh, save_settings, impact, set_autostart, open_main, open_repo, update_status, open_releases, fit_panel, hide_panel, quit])
         .setup(move |app| {
             let handle = app.handle().clone();
             #[cfg(target_os = "macos")]

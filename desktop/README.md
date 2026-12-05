@@ -1,4 +1,4 @@
-# VAIKIAN per Windows e Linux (Tauri)
+# VAIKIAN per Mac, Windows e Linux (Tauri)
 
 Logica in `src-tauri/src/core/` (porting di `Sources/TokenCore/`), interfaccia in `ui/`.
 Frasi e logo arrivano da `../lang/` e `../assets/logo.svg`.

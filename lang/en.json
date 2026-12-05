@@ -135,5 +135,10 @@
   "model.limit.calls": "Calls per month",
   "model.limit.tokens": "Tokens per month",
   "model.empty": "No models found in recent chats.",
-  "model.note": "You set the budget: it is an estimate from the chats on this computer, not your provider’s balance."
+  "model.note": "You set the budget: it is an estimate from the chats on this computer, not your provider’s balance.",
+  "update.check": "Check for updates",
+  "update.checking": "Checking…",
+  "update.latest": "You are up to date",
+  "update.error": "Check failed. Try again.",
+  "update.download": "Download version {0}"
 }

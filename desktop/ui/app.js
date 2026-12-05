@@ -288,6 +288,15 @@ function toggle(key, checked, onchange, disabled) {
   return h("input", { type: "checkbox", class: "switch", role: "switch", "data-k": key, checked, disabled, onchange });
 }
 
+function updateButton() {
+  const u = ui.update;
+  if (u?.state === "new") return h("button", { class: "primary", "data-k": "update", onclick: () => invoke("open_releases") }, t("update.download", u.version));
+  return [
+    h("button", { class: "plain", "data-k": "update", disabled: u?.state === "checking", onclick: async () => { ui.update = { state: "checking" }; render(); ui.update = await invoke("update_status").catch(() => ({ state: "error" })); render(); } }, t("update.check")),
+    u && div("small dim", { role: "status" }, t(`update.${u.state}`)),
+  ];
+}
+
 function settings() {
   const s = state.settings;
   const heading = name => h("h2", {}, t(`set.${name}`));
@@ -314,7 +323,7 @@ function settings() {
     heading("advanced"),
     div("panel col", div("bold", t("set.folders")), enabled().map(tool => div("col tight", div("", tool.name), h("code", { class: "dim" }, tool.folder), tool.id === "antigravity" && info.os === "windows" && div("small dim", t("antigravity.windows"))))),
     heading("info"),
-    div("panel col center", logo(72), div("mid", "VAIKIAN"), div("dim", info.version), div("", t("welcome.free")),
+    div("panel col center", logo(72), div("mid", "VAIKIAN"), div("dim", info.version), updateButton(), div("", t("welcome.free")),
       h("button", { class: "link", "data-k": "repo", onclick: () => invoke("open_repo") }, "github.com/julesna888/vaikian"),
       h("button", { class: "plain", "data-k": "quit", onclick: () => invoke("quit") }, t("quit"))),
   ];
