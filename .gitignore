@@ -3,3 +3,6 @@
 .shots/
 .DS_Store
 *.zip
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+graphify-out/
