@@ -12,6 +12,8 @@
   <img alt="MIT" src="https://img.shields.io/badge/license-MIT-15112a?style=for-the-badge">
 </p>
 
+<p align="center">🔒 <b>Everything stays on your computer. No data collected, no data shared.</b><br><i>Tutto resta sul tuo computer. Nessun dato raccolto, nessun dato condiviso.</i></p>
+
 <p align="center"><b><a href="#english">English</a> · <a href="#italiano">Italiano</a></b></p>
 
 ---
@@ -80,9 +82,17 @@ To show the limits of an account different from your terminal’s:
 
     CLAUDE_CONFIG_DIR="$HOME/.claude-widget" claude auth login --claudeai
 
-### Privacy
+### Privacy: everything stays local
 
-Your chat files are only read, never changed. VAIKIAN has no server and sends nothing; limits are asked through each tool’s own command. Token weight is an estimate (input 1, output 5, cache write 1.25, cache read 0.1).
+**VAIKIAN does not collect, send or share your data. In any way.**
+
+- **No server, no account, no telemetry, no analytics, no ads.** The app contains no code that connects to the internet.
+- **Your chats never leave your computer.** Their files are only read, never changed, and the numbers are computed on your machine.
+- **Only your preferences are saved**, on your computer: chosen tools, theme, what to show.
+- **Limits** are asked through each tool’s own program (`claude`, `agy`), already installed and signed in by you. That program talks to its provider (Anthropic, Google) as it does when you use it. VAIKIAN sends them nothing from your chats and never reads your password or token.
+- **The only link out** is the GitHub page, opened in your browser if you click it.
+
+It is open source: you can check every line. Token weight is an estimate (input 1, output 5, cache write 1.25, cache read 0.1).
 
 ### Troubleshooting
 
@@ -170,9 +180,17 @@ Per mostrare i limiti di un account diverso da quello del terminale:
 
     CLAUDE_CONFIG_DIR="$HOME/.claude-widget" claude auth login --claudeai
 
-### Privacy
+### Privacy: tutto in locale
 
-I file delle chat vengono solo letti, mai modificati. VAIKIAN non ha server e non invia nulla; i limiti si chiedono col comando di ogni strumento. Il peso dei token è una stima (input 1, output 5, scrittura cache 1,25, lettura cache 0,1).
+**VAIKIAN non raccoglie, non invia e non condivide i tuoi dati. In nessun modo.**
+
+- **Nessun server, nessun account, nessuna telemetria, nessuna statistica, nessuna pubblicità.** L’app non contiene codice che si collega a internet.
+- **Le tue chat non escono dal computer.** I file vengono solo letti, mai modificati, e i conti si fanno sulla tua macchina.
+- **Si salvano solo le tue preferenze**, sul tuo computer: strumenti scelti, tema, cosa mostrare.
+- **I limiti** si chiedono col programma di ogni strumento (`claude`, `agy`), già installato e con l’accesso fatto da te. Quel programma parla col suo fornitore (Anthropic, Google) come quando lo usi tu. VAIKIAN non gli manda nulla delle tue chat e non legge mai password o token.
+- **L’unico collegamento verso fuori** è la pagina GitHub, aperta nel browser se ci clicchi.
+
+È open source: puoi controllare ogni riga. Il peso dei token è una stima (input 1, output 5, scrittura cache 1,25, lettura cache 0,1).
 
 ### Problemi comuni
 
