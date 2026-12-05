@@ -7,6 +7,7 @@
 <p align="center">
   <a href="https://github.com/julesna888/vaikian/releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/julesna888/vaikian?label=download&style=for-the-badge&color=9468f5"></a>
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-15112a?style=for-the-badge">
+  <img alt="Windows and Linux preview" src="https://img.shields.io/badge/Windows%20%C2%B7%20Linux-preview-9468f5?style=for-the-badge">
   <img alt="100% local" src="https://img.shields.io/badge/100%25-local-9468f5?style=for-the-badge">
   <img alt="MIT" src="https://img.shields.io/badge/license-MIT-15112a?style=for-the-badge">
 </p>
@@ -18,17 +19,27 @@
 <a id="english"></a>
 ## English
 
-> Your AI coding limits, pace and costliest requests, right in the Mac menu bar. Eight tools. Free, open source, nothing leaves your Mac.
+> Your AI coding limits, pace and costliest requests, right in your menu bar or system tray. Eight tools. Free, open source, nothing leaves your computer.
 
 <p align="center"><img src="docs/img/finestra-en.png" width="820" alt="Overview window"></p>
 
 ### Download
 
-> **macOS only for now.** There is no Windows or Linux version yet.
+#### macOS
 
 1. Get **`Vaikian-macOS.zip`** from the [latest release](https://github.com/julesna888/vaikian/releases/latest) and unzip it.
 2. Move **Vaikian.app** to Applications, right-click it, then **Open** (not notarized yet: macOS asks once).
 3. Pick your tools. Done. Apple Silicon and Intel, macOS 14+.
+
+#### Windows and Linux (preview)
+
+> Built and tested automatically on GitHub, **not yet tried on a real Windows or Linux computer**. Not part of a release yet.
+
+1. Open the latest successful [desktop build](https://github.com/julesna888/vaikian/actions/workflows/desktop.yml) (GitHub sign-in needed) and download **`VAIKIAN-Windows`** or **`VAIKIAN-Linux`**.
+2. Windows: run the `.exe`. It is not signed, so SmartScreen warns you. Linux: install the `.deb`, or make the `.AppImage` executable and run it.
+3. Windows draws the numbers into two tray icons (bar at the bottom: 5 hours, at the top: week); drag them out of the hidden icons. On Linux open the panel from the icon’s menu; GNOME needs the AppIndicator extension.
+
+Data folders and what is still unverified: [desktop notes](desktop/README.md) (Italian). On Windows the Antigravity quota is not requested. The “tested” marks below refer to the Mac app.
 
 ### Supported tools
 
@@ -80,6 +91,8 @@ Your chat files are only read, never changed. VAIKIAN has no server and sends no
 
 ### Build it yourself
 
+macOS (Windows and Linux: see [desktop notes](desktop/README.md)):
+
     git clone https://github.com/julesna888/vaikian && cd vaikian && ./build.sh
     swift test
 
@@ -96,17 +109,27 @@ MIT
 <a id="italiano"></a>
 ## Italiano
 
-> Limiti, ritmo e richieste più costose dei tuoi assistenti AI, nella barra del Mac. Otto strumenti. Gratis, open source, niente esce dal tuo Mac.
+> Limiti, ritmo e richieste più costose dei tuoi assistenti AI, nella barra del Mac o di sistema. Otto strumenti. Gratis, open source, niente esce dal tuo computer.
 
 <p align="center"><img src="docs/img/finestra-it.png" width="820" alt="Finestra Panoramica"></p>
 
 ### Scarica
 
-> **Per ora solo macOS.** La versione per Windows e Linux non c’è ancora.
+#### macOS
 
 1. Prendi **`Vaikian-macOS.zip`** dall’[ultima release](https://github.com/julesna888/vaikian/releases/latest) e decomprimilo.
 2. Sposta **Vaikian.app** in Applicazioni, tasto destro, poi **Apri** (non è ancora notarizzata: macOS lo chiede una volta).
 3. Scegli i tuoi strumenti. Fatto. Apple Silicon e Intel, macOS 14+.
+
+#### Windows e Linux (anteprima)
+
+> Costruita e provata in automatico su GitHub, **mai ancora provata su un computer Windows o Linux vero**. Non fa ancora parte di una release.
+
+1. Apri l’ultima [build desktop](https://github.com/julesna888/vaikian/actions/workflows/desktop.yml) riuscita (serve l’accesso a GitHub) e scarica **`VAIKIAN-Windows`** o **`VAIKIAN-Linux`**.
+2. Windows: avvia il `.exe`. Non è firmato, quindi SmartScreen avvisa. Linux: installa il `.deb`, oppure rendi eseguibile l’`.AppImage` e avvialo.
+3. Windows disegna i numeri in due icone nella barra (filo in basso: 5 ore, in alto: settimana); trascinale fuori dalle icone nascoste. Su Linux il pannello si apre dal menu dell’icona; GNOME richiede l’estensione AppIndicator.
+
+Cartelle dei dati e cosa non è verificato: [note desktop](desktop/README.md). Su Windows la quota di Antigravity non viene chiesta. I segni “provato” qui sotto valgono per l’app Mac.
 
 ### Strumenti supportati
 
@@ -157,6 +180,8 @@ I file delle chat vengono solo letti, mai modificati. VAIKIAN non ha server e no
 - **Prima lettura lenta:** con gigabyte di chat servono un paio di minuti, poi legge solo le righe nuove.
 
 ### Compila da solo
+
+macOS (Windows e Linux: vedi le [note desktop](desktop/README.md)):
 
     git clone https://github.com/julesna888/vaikian && cd vaikian && ./build.sh
     swift test
