@@ -41,13 +41,13 @@
 
 #### Windows and Linux (preview)
 
-> Built and tested automatically on GitHub, **tried on Windows with Qwen Code: it works**. Other tools on Windows, and Linux, are not yet tried on a real computer. **You don’t need to clone or compile anything.**
+> Built and tested automatically on GitHub, **tried on a real Windows computer with Claude Code and Qwen Code: everything works**. Other tools on Windows, and Linux, are not yet tried on a real computer. **You don’t need to clone or compile anything.**
 
 1. Windows: download [**the installer**](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Windows-setup.exe), or the [**portable `.exe`**](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Windows-portable.exe) that runs without installing. No GitHub account needed.
 2. Not signed, so SmartScreen may warn you: **More info → Run anyway**. Linux: [`.deb`](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Linux.deb), or make the [`.AppImage`](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Linux.AppImage) executable and run it. All files: [preview release](https://github.com/julesna888/vaikian/releases/tag/desktop-v1.2.0-preview).
 3. Windows draws the numbers into two tray icons (bar at the bottom: 5 hours, at the top: week); drag them out of the hidden icons. On Linux open the panel from the icon’s menu; GNOME needs the AppIndicator extension.
 
-Data folders and what is still unverified: [desktop notes](desktop/README.md) (Italian). On Windows the Antigravity quota is not requested. The “tested” marks below refer to the Mac app; on Windows only Qwen Code has been tried.
+Data folders and what is still unverified: [desktop notes](desktop/README.md) (Italian). On Windows the Antigravity quota is not requested. The “tested” marks below refer to the Mac app; on Windows, Claude Code and Qwen Code have been tried.
 
 ### Supported tools
 
@@ -139,13 +139,13 @@ MIT
 
 #### Windows e Linux (anteprima)
 
-> Costruita e provata in automatico su GitHub, **provata su Windows con Qwen Code: funziona**. Gli altri strumenti su Windows, e Linux, non sono ancora provati su un computer vero. **Non serve clonare né compilare niente.**
+> Costruita e provata in automatico su GitHub, **provata su un computer Windows vero con Claude Code e Qwen Code: funziona tutto**. Gli altri strumenti su Windows, e Linux, non sono ancora provati su un computer vero. **Non serve clonare né compilare niente.**
 
 1. Windows: scarica [**l’installer**](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Windows-setup.exe), oppure l’[**`.exe` portatile**](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Windows-portable.exe) che si avvia senza installare. Non serve un account GitHub.
 2. Non è firmato, quindi SmartScreen può avvisare: **Ulteriori informazioni → Esegui comunque**. Linux: [`.deb`](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Linux.deb), oppure rendi eseguibile l’[`.AppImage`](https://github.com/julesna888/vaikian/releases/download/desktop-v1.2.0-preview/VAIKIAN-Linux.AppImage) e avvialo. Tutti i file: [release di anteprima](https://github.com/julesna888/vaikian/releases/tag/desktop-v1.2.0-preview).
 3. Windows disegna i numeri in due icone nella barra (filo in basso: 5 ore, in alto: settimana); trascinale fuori dalle icone nascoste. Su Linux il pannello si apre dal menu dell’icona; GNOME richiede l’estensione AppIndicator.
 
-Cartelle dei dati e cosa non è verificato: [note desktop](desktop/README.md). Su Windows la quota di Antigravity non viene chiesta. I segni “provato” qui sotto valgono per l’app Mac; su Windows è stato provato solo Qwen Code.
+Cartelle dei dati e cosa non è verificato: [note desktop](desktop/README.md). Su Windows la quota di Antigravity non viene chiesta. I segni “provato” qui sotto valgono per l’app Mac; su Windows sono stati provati Claude Code e Qwen Code.
 
 ### Strumenti supportati
 

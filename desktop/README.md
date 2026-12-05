@@ -21,12 +21,12 @@ cd desktop/src-tauri && cargo tauri build
 
 ## Cartelle dei dati
 
-**Su Windows è stato provato Qwen Code. Il resto, e tutto Linux, non è provato su un computer vero.**
+**Su Windows sono stati provati Claude Code e Qwen Code: funzionano. Gli altri strumenti, e tutto Linux, non sono provati su un computer vero.**
 `~` è la cartella utente (`%USERPROFILE%` su Windows).
 
 | Strumento | Cartella | Cosa dicono le fonti (dicembre 2026) |
 |---|---|---|
-| Claude Code | `~/.claude/projects` | per Windows solo fonti non ufficiali. Programma in `~/.local/bin`: [guida ufficiale](https://code.claude.com/docs/en/setup) |
+| Claude Code | `~/.claude/projects` | provata su Windows. Programma in `~/.local/bin`: [guida ufficiale](https://code.claude.com/docs/en/setup) |
 | Codex | `~/.codex/sessions` (`CODEX_HOME`) | solo fonti non ufficiali |
 | GitHub Copilot CLI | `~/.copilot/session-state` (`COPILOT_HOME`) | [guida ufficiale](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference) |
 | OpenCode | `~/.local/share/opencode` (`OPENCODE_DATA_DIR`) | documentazione ufficiale, anche per Windows |
