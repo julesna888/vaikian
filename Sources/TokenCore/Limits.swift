@@ -15,7 +15,7 @@ public struct Limits {
 
 public func parseUsage(_ result: String, now: Date) -> Limits {
     func limit(_ label: String) -> Limit? {
-        let pattern = "(?m)^\(NSRegularExpression.escapedPattern(for: label)): (\\d+)% used · resets (.+)$"
+        let pattern = "(?m)^\(NSRegularExpression.escapedPattern(for: label)): (\\d+)% used · (?:.*? · )?resets (.+)$"
         guard let regex = try? NSRegularExpression(pattern: pattern),
               let m = regex.firstMatch(in: result, range: NSRange(result.startIndex..., in: result)),
               let p = Range(m.range(at: 1), in: result), let r = Range(m.range(at: 2), in: result),

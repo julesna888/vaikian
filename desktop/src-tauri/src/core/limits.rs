@@ -35,7 +35,9 @@ pub fn parse_usage(result: &str, now: DateTime<Utc>) -> Limits {
     let limit = |label: &str, minutes: i64| {
         result.lines().find_map(|line| {
             let rest = line.strip_prefix(label)?.strip_prefix(": ")?;
-            let (percent, reset) = rest.split_once("% used · resets ")?;
+            // Claude Code 2.1.337 mette "2h 19m of 5h · " prima di "resets".
+            let (percent, tail) = rest.split_once("% used · ")?;
+            let (_, reset) = tail.split_once("resets ")?;
             if reset.is_empty() || !percent.bytes().all(|b| b.is_ascii_digit()) {
                 return None;
             }
@@ -357,6 +359,9 @@ mod tests {
 
     #[test]
     fn new_year_and_missing_rows() {
+        let new = parse_usage("Current session: 12% used · 2h 19m of 5h · resets Dec 1 at 11:49pm (Europe/Rome)\nCurrent week (all models): 8% used · day 1 of 7 · resets Dec 3 at 6pm (Europe/Rome)", now());
+        assert_eq!(new.session.map(|l| (l.percent, l.reset)), Some((12, "Dec 1 at 11:49pm (Europe/Rome)".into())));
+        assert_eq!(new.week.map(|l| l.percent), Some(8));
         let l = parse_usage("Current week (all models): 3% used · resets Jan 2 at 6pm (Europe/Rome)", now());
         // senza finestra aperta Claude non manda la riga delle 5 ore: è a zero, non sconosciuta
         let s = l.session.unwrap();
