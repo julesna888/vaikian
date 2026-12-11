@@ -246,7 +246,8 @@ function toolCard(tool) {
     publishes && meter((limit?.percent ?? 0) / 100, danger ? "--danger" : level(limit?.percent)),
     h("div", { class: `row ${danger ? "danger" : ""}`, title: note }, icon(danger ? "warn" : "clock"), span("grow cut", note)),
     session && tool.limits.week && div("small dim", named("card", tool.limits.week, true, `${tool.limits.week.percent}`)),
-    publishes && used(tool));
+    publishes && used(tool),
+    tool.context != null && div("small dim", t("tool.context", tool.context)));
 }
 
 function overview() {
@@ -323,6 +324,8 @@ function settings() {
     div("panel col", div("bold", t("menu.appearance")), div("themes", ["light", "dark", "system"].map(a =>
       h("button", { "data-k": a, "aria-pressed": String(s.appearance === a), onclick: () => save({ appearance: a }) }, div(`swatch ${a}`), t(`appearance.${a}`))))),
     heading("bar"),
+    h("div", { class: "panel col" }, div("bold", t("bar.nolimit")),
+      [["bar_tokens", "bar.tokens"], ["bar_context", "bar.context"]].map(([k, label]) => h("label", { class: "setting" }, h("input", { type: "checkbox", "data-k": k, checked: s[k] !== false, onchange: e => save({ [k]: e.target.checked }) }), t(label)))),
     h("div", { class: "panel col", role: "radiogroup", "aria-label": t("menu.bar") }, div("bold", t("menu.bar")),
       ["both", "session", "week", "pace", "iconOnly"].map(b => h("label", { class: "setting" }, h("input", { type: "radio", name: "bar", "data-k": b, checked: s.bar === b, onchange: () => save({ bar: b }) }), t(b === "iconOnly" ? "bar.icon" : `bar.${b}`)))),
     heading("tools"),

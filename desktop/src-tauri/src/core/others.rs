@@ -240,6 +240,23 @@ pub fn read_open_code_database(path: &Path, since: DateTime<Utc>) -> Parsed {
     out.out
 }
 
+/// Quanto è piena la memoria dell'ultima chat OpenCode (token dell'ultimo messaggio / finestra del modello), in %.
+/// `models` è il suo elenco dei modelli; vale solo per chat degli ultimi due giorni.
+pub fn open_code_context(database: &Path, models: &Path, now: DateTime<Utc>) -> Option<i64> {
+    let db = Connection::open_with_flags(database, OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
+    let since = (now - chrono::Duration::days(2)).timestamp_millis();
+    let mut statement = db.prepare("SELECT data FROM message WHERE time_created >= ?1 AND json_extract(data, '$.role') = 'assistant' ORDER BY time_created DESC LIMIT 5").ok()?;
+    let rows: Vec<String> = statement.query_map([since], |row| row.get(0)).ok()?.flatten().collect();
+    let (message, used) = rows.iter().filter_map(|r| serde_json::from_str::<Value>(r).ok()).find_map(|m| {
+        let t = &m["tokens"];
+        let total = [int(t, "total"), int(t, "input") + int(t, "output") + int(t, "reasoning") + int(&t["cache"], "read") + int(&t["cache"], "write")].into_iter().max()?;
+        (total > 0).then_some((m, total))
+    })?;
+    let list: Value = serde_json::from_slice(&std::fs::read(models).ok()?).ok()?;
+    let window = list[message["providerID"].as_str()?]["models"][message["modelID"].as_str()?]["limit"]["context"].as_i64().filter(|w| *w > 0)?;
+    Some((used * 100 / window).clamp(0, 999))
+}
+
 type Accept = fn(&Path) -> bool;
 type Parse = fn(&Path, DateTime<Utc>) -> Parsed;
 
@@ -311,6 +328,23 @@ pub fn parse_antigravity_usage(data: &[u8]) -> Option<Limits> {
 mod tests {
     use super::*;
     use crate::core::test_dir;
+
+    #[test]
+    fn opencode_context_is_the_last_message_over_the_model_window() {
+        let dir = test_dir("opencode-context");
+        let db = dir.join("o.db");
+        let c = Connection::open(&db).unwrap();
+        c.execute_batch("CREATE TABLE message (id text, session_id text, time_created integer, time_updated integer, data text);").unwrap();
+        let now = Utc::now();
+        let row = |ms: i64, total: i64| format!("INSERT INTO message VALUES ('m{ms}','s',{ms},{ms},'{{\"role\":\"assistant\",\"providerID\":\"p\",\"modelID\":\"m\",\"tokens\":{{\"total\":{total},\"input\":{total},\"output\":0,\"reasoning\":0,\"cache\":{{\"read\":0,\"write\":0}}}}}}');");
+        c.execute_batch(&row(now.timestamp_millis() - 2000, 50_000)).unwrap();
+        c.execute_batch(&row(now.timestamp_millis() - 1000, 0)).unwrap();
+        drop(c);
+        let models = dir.join("models.json");
+        std::fs::write(&models, r#"{"p":{"models":{"m":{"limit":{"context":200000}}}}}"#).unwrap();
+        assert_eq!(open_code_context(&db, &models, now), Some(25));
+        assert_eq!(open_code_context(&db, &dir.join("manca.json"), now), None);
+    }
 
     fn check(p: Parsed, input: i64, output: i64, read: i64, prompt: &str) {
         assert_eq!(p.calls.len(), 1);

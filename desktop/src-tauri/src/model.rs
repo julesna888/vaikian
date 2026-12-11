@@ -73,11 +73,14 @@ pub struct Settings {
     pub bar: String,
     /// per nome del modello
     pub budgets: BTreeMap<String, Budget>,
+    /// nella barra, per chi non ha limiti: i token di oggi e la memoria della chat
+    pub bar_tokens: bool,
+    pub bar_context: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { tools: Vec::new(), appearance: "system".into(), bar: "both".into(), budgets: BTreeMap::new() }
+        Settings { tools: Vec::new(), appearance: "system".into(), bar: "both".into(), budgets: BTreeMap::new(), bar_tokens: true, bar_context: true }
     }
 }
 
@@ -103,6 +106,8 @@ pub struct Snapshot {
     pub requests: Vec<Request>,
     pub tips: Vec<Tip>,
     pub chats: HashMap<String, Chat>,
+    /// OpenCode: quanto è piena la memoria dell'ultima chat, in %
+    pub context: Option<i64>,
 }
 
 #[derive(Default)]
@@ -134,6 +139,9 @@ impl Reader {
             result.month.insert(tool, loaded.calls.iter().filter(|c| c.1.time >= month).map(|c| c.1.tokens()).sum());
             if let Some(chats) = store.chats() {
                 result.chats.extend(chats.iter().map(|(k, v)| (k.clone(), v.clone())));
+            }
+            if tool == Tool::Opencode {
+                result.context = open_code_context(&tool.folder().join("opencode.db"), &home().join(".cache/opencode/models.json"), now);
             }
             if tool == Tool::Codex {
                 result.codex = store.codex_limits(now);
@@ -276,8 +284,13 @@ impl Model {
             .iter()
             .map(|&t| {
                 let percents = self.shown(t).iter().map(|p| format!("{}%", p.1)).collect::<Vec<_>>().join(" · ");
+                if !percents.is_empty() || t.publishes_limits() {
+                    return (t, percents, false);
+                }
                 let tokens = self.data.today.get(&t).map_or(0, |d| d.0);
-                if percents.is_empty() && !t.publishes_limits() && tokens > 0 { (t, compact_tokens(tokens), true) } else { (t, percents, false) }
+                let context = self.data.context.filter(|_| t == Tool::Opencode && self.settings.bar_context).map(|c| format!("{c}%"));
+                let parts = [(self.settings.bar_tokens && tokens > 0).then(|| compact_tokens(tokens)), context];
+                (t, parts.into_iter().flatten().collect::<Vec<_>>().join(" · "), true)
             })
             .filter(|(_, text, _)| !text.is_empty())
             .collect();
@@ -382,7 +395,7 @@ impl Model {
                     "folder": place.to_string_lossy().replacen(&home, "~", 1),
                     "limits": self.limits.get(&t), "session": session, "week": week,
                     "ready": if asked { self.fetched.contains(&t) } else { self.updated.is_some() },
-                    "tokens": tokens, "calls": calls, "month": self.data.month.get(&t).copied().unwrap_or_default(),
+                    "tokens": tokens, "calls": calls, "context": if t == Tool::Opencode { self.data.context } else { None }, "month": self.data.month.get(&t).copied().unwrap_or_default(),
                 })
             })
             .collect();
@@ -497,6 +510,12 @@ mod tests {
         assert_eq!(m.bar("it").text.as_deref(), Some("Claude 15% · 34%  |  OpenCode 564K"));
         m.settings.tools = vec![Tool::Opencode];
         assert_eq!(m.bar("it").text.as_deref(), Some("OpenCode 564K"));
+        m.data.context = Some(32);
+        assert_eq!(m.bar("it").text.as_deref(), Some("OpenCode 564K · 32%"));
+        m.settings.bar_tokens = false;
+        assert_eq!(m.bar("it").text.as_deref(), Some("OpenCode 32%"));
+        m.settings.bar_context = false;
+        assert_eq!(m.bar("it").text.as_deref(), Some("—"));
     }
 
     #[test]
