@@ -167,6 +167,15 @@ pub enum Level {
     Unknown,
 }
 
+/// 565K, 1.2M: i token in poco spazio.
+fn compact_tokens(n: i64) -> String {
+    match n {
+        0..=999 => n.to_string(),
+        1_000..=999_999 => format!("{}K", n / 1000),
+        _ => format!("{:.1}M", n as f64 / 1e6),
+    }
+}
+
 fn level(percent: Option<i64>) -> Level {
     match percent {
         None => Level::Unknown,
@@ -259,18 +268,23 @@ impl Model {
     }
 
     /// Il testo accanto all'icona: con più strumenti ognuno ha nome e percentuali.
+    /// Chi non ha limiti (OpenCode, Gemini...) mostra i token di oggi, se ce ne sono.
     fn percents_text(&self) -> String {
-        let all: Vec<(Tool, String)> = self
+        let all: Vec<(Tool, String, bool)> = self
             .settings
             .tools
             .iter()
-            .map(|&t| (t, self.shown(t).iter().map(|p| format!("{}%", p.1)).collect::<Vec<_>>().join(" · ")))
-            .filter(|(_, text)| !text.is_empty())
+            .map(|&t| {
+                let percents = self.shown(t).iter().map(|p| format!("{}%", p.1)).collect::<Vec<_>>().join(" · ");
+                let tokens = self.data.today.get(&t).map_or(0, |d| d.0);
+                if percents.is_empty() && !t.publishes_limits() && tokens > 0 { (t, compact_tokens(tokens), true) } else { (t, percents, false) }
+            })
+            .filter(|(_, text, _)| !text.is_empty())
             .collect();
         match all.as_slice() {
             [] => "—".into(),
-            [(_, only)] => only.clone(),
-            many => many.iter().map(|(t, text)| format!("{} {text}", t.short())).collect::<Vec<_>>().join("  |  "),
+            [(_, only, false)] => only.clone(),
+            many => many.iter().map(|(t, text, _)| format!("{} {text}", t.short())).collect::<Vec<_>>().join("  |  "),
         }
     }
 
@@ -472,6 +486,17 @@ mod tests {
         assert_eq!(m.bar("en").text.as_deref(), Some("1.3×"));
         m.settings.tools.clear();
         assert_eq!(m.bar("it").text, None);
+    }
+
+    #[test]
+    fn bar_shows_tokens_for_tools_without_limits() {
+        let mut m = Model { settings: Settings { tools: vec![Tool::Claude, Tool::Opencode], ..Default::default() }, ..Default::default() };
+        m.update(Tool::Claude, limits(15, 34), Utc::now());
+        assert_eq!(m.bar("it").text.as_deref(), Some("15% · 34%"));
+        m.data.today.insert(Tool::Opencode, (564_909, 13));
+        assert_eq!(m.bar("it").text.as_deref(), Some("Claude 15% · 34%  |  OpenCode 564K"));
+        m.settings.tools = vec![Tool::Opencode];
+        assert_eq!(m.bar("it").text.as_deref(), Some("OpenCode 564K"));
     }
 
     #[test]
